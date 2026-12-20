@@ -2,11 +2,14 @@
 
 import { useRef, useState } from 'react';
 import { Upload } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import type { FieldDef } from '@/lib/admin-fields';
 import AdminItemList from '@/components/admin/AdminItemList';
-import ItemFormDialog from '@/components/admin/ItemFormDialog';
+import ItemSheet from '@/components/admin/ItemSheet';
+import { useEditSession } from '@/components/admin/edit-session';
+import { adminRequest } from '@/lib/admin-client';
 
 type Row = Record<string, unknown> & { id: number };
 
@@ -20,8 +23,11 @@ const ENDPOINT = '/api/admin/gallery';
 const today = () => new Date().toISOString().slice(0, 10);
 
 // Admin-only gallery editor: upload a photo to Storage, then fill in its
-// details; edit, delete and restore through the shared list editor.
+// details; edit, delete and restore through the shared list editor. Shown in
+// edit mode only.
 export default function GalleryAdmin({ fields, items, trash }: Props) {
+  const session = useEditSession();
+  const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadedPath, setUploadedPath] = useState<string | null>(null);
@@ -48,6 +54,15 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
     }
   };
 
+  const onCreate = async (values: Record<string, string>) => {
+    if (!(await adminRequest(ENDPOINT, 'POST', values))) return false;
+    toast.success('저장했습니다');
+    router.refresh();
+    return true;
+  };
+
+  if (!session.chrome) return null;
+
   return (
     <div className="mb-8">
       <div className="flex justify-end">
@@ -58,13 +73,7 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
           className="hidden"
           onChange={(e) => onFile(e.target.files?.[0])}
         />
-        <Button
-          size="sm"
-          variant="outline"
-          className="border-dashed border-amber-500/60"
-          disabled={uploading}
-          onClick={() => fileRef.current?.click()}
-        >
+        <Button size="sm" variant="outline" disabled={uploading} onClick={() => fileRef.current?.click()}>
           <Upload /> {uploading ? '업로드 중...' : '사진 업로드'}
         </Button>
       </div>
@@ -84,14 +93,13 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
       </details>
 
       {uploadedPath && (
-        <ItemFormDialog
+        <ItemSheet
           open
           onOpenChange={(v) => !v && setUploadedPath(null)}
           title="새 사진 정보"
           fields={fields}
           initial={{ storage_path: uploadedPath, taken_on: today() }}
-          url={ENDPOINT}
-          method="POST"
+          onSubmit={onCreate}
         />
       )}
     </div>

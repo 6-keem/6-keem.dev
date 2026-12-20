@@ -16,11 +16,28 @@ export interface FieldDef {
   kind?: 'text' | 'textarea' | 'number';
   rows?: number; // textarea height, default 5
   options?: { value: string; label: string }[];
+  // Set once when the item is created (e.g. an uploaded file's path): forms
+  // show it but never edit it, and updates leave it as it is.
+  readOnly?: boolean;
 }
 
 export type FieldValue = string | number | null;
 
 export const localizedKey = (name: string, locale: Locale) => `${name}_${locale}`;
+
+// Fields an update (PATCH) may change.
+export const editableFields = (fields: FieldDef[]) => fields.filter((f) => !f.readOnly);
+
+// The form keys of `fields`: <name>_<locale> for localized ones, <name> otherwise.
+export const fieldKeys = (fields: FieldDef[]) =>
+  fields.flatMap((f) => (f.localized ? LOCALES.map((l) => localizedKey(f.name, l)) : [f.name]));
+
+// A row's values for `fields` as form strings (null becomes '').
+export function toFormValues(fields: FieldDef[], row: Record<string, unknown>) {
+  const out: Record<string, string> = {};
+  for (const k of fieldKeys(fields)) out[k] = row[k] == null ? '' : String(row[k]);
+  return out;
+}
 
 // Trims and type-converts the submitted values of `fields`, ignoring any other
 // keys. `errors` lists every field that is empty or invalid.

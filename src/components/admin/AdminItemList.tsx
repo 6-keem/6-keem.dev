@@ -8,7 +8,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button';
 import type { FieldDef } from '@/lib/admin-fields';
 import { adminRequest } from '@/lib/admin-client';
-import ItemFormDialog from './ItemFormDialog';
+import { useEditSession } from './edit-session';
+import ItemSheet from './ItemSheet';
 
 type Row = Record<string, unknown> & { id: number };
 
@@ -25,8 +26,10 @@ type Props = {
 };
 
 // Admin-only editor for a list of items: add, edit, (soft) delete, and
-// restore from the trash. Rendered next to the content it edits.
+// restore from the trash, each sent right away. Shown in edit mode only.
+// Interim: About and gallery move to inline editing on the edit session.
 export default function AdminItemList({ title, endpoint, fields, labelKey, items, trash, newItem = {} }: Props) {
+  const session = useEditSession();
   const router = useRouter();
   const [editing, setEditing] = useState<Row | 'new' | null>(null);
   const [trashOpen, setTrashOpen] = useState(false);
@@ -43,13 +46,24 @@ export default function AdminItemList({ title, endpoint, fields, labelKey, items
     router.refresh();
   };
 
+  const onSave = async (values: Record<string, string>) => {
+    const isNew = editing === 'new';
+    const ok = await adminRequest(isNew ? endpoint : `${endpoint}/${(editing as Row).id}`, isNew ? 'POST' : 'PATCH', values);
+    if (!ok) return false;
+    toast.success('저장했습니다');
+    router.refresh();
+    return true;
+  };
+
+  if (!session.chrome) return null;
+
   const onDelete = (row: Row) => {
     if (!confirm(`"${label(row)}" 항목을 휴지통으로 옮길까요?`)) return;
     run(`${endpoint}/${row.id}`, 'DELETE', '휴지통으로 옮겼습니다');
   };
 
   return (
-    <div className="mt-4 rounded-lg border border-dashed border-amber-500/60 p-3 text-sm print:hidden">
+    <div className="mt-4 rounded-lg border bg-card p-3 text-sm print:hidden">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="font-semibold">{title}</span>
         <div className="flex gap-1">
@@ -79,14 +93,13 @@ export default function AdminItemList({ title, endpoint, fields, labelKey, items
       </ul>
 
       {editing && (
-        <ItemFormDialog
+        <ItemSheet
           open
           onOpenChange={(v) => !v && setEditing(null)}
           title={editing === 'new' ? `${title} 추가` : `${title} 수정`}
           fields={fields}
           initial={editing === 'new' ? newItem : editing}
-          url={editing === 'new' ? endpoint : `${endpoint}/${editing.id}`}
-          method={editing === 'new' ? 'POST' : 'PATCH'}
+          onSubmit={onSave}
         />
       )}
 
