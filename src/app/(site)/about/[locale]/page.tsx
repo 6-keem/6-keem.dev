@@ -185,13 +185,16 @@ export default async function AboutPage({ params }: { params: Props }) {
               pointFields={pointFields}
               locale={locale}
             />
-            {sectionTools('work', '경력', { sort_order: resume.work.length })}
-            {sectionTools(
-              'work-point',
-              '경력 세부 항목',
-              { work_id: resume.work[0]?.id, sort_order: resume.points.length },
-              pointFields
-            )}
+            {/* Both add rows share one line. */}
+            <div className="flex flex-wrap gap-x-2 empty:hidden">
+              {sectionTools('work', '경력', { sort_order: resume.work.length })}
+              {sectionTools(
+                'work-point',
+                '경력 세부 항목',
+                { work_id: resume.work[0]?.id, sort_order: resume.points.length },
+                pointFields
+              )}
+            </div>
           </Section>
           <Section>
             <div className="flex">

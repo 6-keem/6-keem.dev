@@ -58,6 +58,9 @@ const localeFields = (fields: FieldDef[], locale: Locale): FieldDef[] =>
       : f
   );
 
+// Item buttons: a muted icon with no border or fill until hovered.
+const iconButton = 'size-6 rounded-full text-muted-foreground';
+
 type ToolsProps = {
   url: string;
   row: Row;
@@ -87,15 +90,15 @@ export function ItemTools({ url, row, fields, title, locale, removable = true, c
   return (
     <span className={cn('inline-flex shrink-0 items-center gap-1 align-middle no-underline print:hidden', className)}>
       {!pending && !removed && (
-        <Button size="icon" variant="outline" className="size-6" aria-label={`${title} 수정`} onClick={guard(() => setOpen(true))}>
+        <Button size="icon" variant="ghost" className={iconButton} aria-label={`${title} 수정`} onClick={guard(() => setOpen(true))}>
           <Pencil className="size-3" />
         </Button>
       )}
       {removable && (
         <Button
           size="icon"
-          variant="outline"
-          className="size-6"
+          variant="ghost"
+          className={cn(iconButton, !removed && 'hover:bg-destructive hover:text-destructive-foreground')}
           aria-label={removed ? '삭제 취소' : `${title} 삭제`}
           onClick={guard(() => session.setRemoved(url, !removed))}
         >
@@ -120,6 +123,9 @@ export function ItemTools({ url, row, fields, title, locale, removable = true, c
   );
 }
 
+// Pill buttons of a list's add/trash row.
+const sectionButton = 'h-10 rounded-full px-[18px] text-sm font-semibold shadow-none';
+
 type SectionToolsProps = {
   title: string;
   // Collection URL: POST {endpoint}, POST {endpoint}/{id}/restore.
@@ -131,7 +137,8 @@ type SectionToolsProps = {
 };
 
 // Edit-mode buttons of a list: add an item (staged) and the trash, where
-// deleted items are restored right away.
+// deleted items are restored right away. The trash button shows only when the
+// trash has items.
 export function SectionTools({ title, endpoint, fields, labelKey, trash, initial }: SectionToolsProps) {
   const session = useEditSession();
   const router = useRouter();
@@ -150,10 +157,18 @@ export function SectionTools({ title, endpoint, fields, labelKey, trash, initial
 
   return (
     <div className="mt-2 flex flex-wrap gap-2 print:hidden">
-      <AddItemSheet endpoint={endpoint} fields={fields} title={`${title} 추가`} initial={initial} />
-      <Button size="sm" variant="outline" onClick={() => setTrashOpen(true)}>
-        <Trash2 /> 휴지통 ({trash.length})
-      </Button>
+      <AddItemSheet
+        endpoint={endpoint}
+        fields={fields}
+        title={`${title} 추가`}
+        initial={initial}
+        className={cn(sectionButton, 'border-dashed border-muted-foreground/60 bg-transparent font-medium')}
+      />
+      {trash.length > 0 && (
+        <Button size="sm" variant="outline" className={sectionButton} onClick={() => setTrashOpen(true)}>
+          <Trash2 /> 휴지통 ({trash.length})
+        </Button>
+      )}
       <Sheet open={trashOpen} onOpenChange={setTrashOpen}>
         <SheetContent className="flex w-full flex-col sm:max-w-md">
           <SheetHeader>

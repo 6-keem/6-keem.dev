@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useSidebar } from '@/components/provider/SidebarProvider';
@@ -80,6 +81,7 @@ function AdminEditSession({ children }: { children: ReactNode }) {
   const [updates, setUpdates] = useState<Record<string, Update>>({});
   const [creates, setCreates] = useState<PendingItem[]>([]);
   const [deletes, setDeletes] = useState<string[]>([]);
+  const [confirming, setConfirming] = useState(false);
 
   const count = Object.keys(updates).length + creates.length + deletes.length;
 
@@ -136,8 +138,9 @@ function AdminEditSession({ children }: { children: ReactNode }) {
   };
 
   // Sends every change: edits, then new items, then deletes (last, because a
-  // delete may need a fresh sign-in). What fails stays pending.
-  const save = async () => {
+  // delete may need a fresh sign-in). What fails stays pending. Pending
+  // deletes are confirmed in a dialog first.
+  const save = async (confirmed = false) => {
     const bodies = Object.entries(updates).map(([url, u]) => {
       const fields = editableFields(u.fields);
       return { url, body: { ...toFormValues(fields, u.row), ...u.values }, fields };
@@ -147,7 +150,12 @@ function AdminEditSession({ children }: { children: ReactNode }) {
       toast.error(`입력 필요: ${errors.join(', ')}`);
       return;
     }
+    if (deletes.length && !confirmed) {
+      setConfirming(true);
+      return;
+    }
 
+    setConfirming(false);
     setSaving(true);
     const failedUpdates: Record<string, Update> = {};
     for (const { url, body } of bodies) {
@@ -195,7 +203,7 @@ function AdminEditSession({ children }: { children: ReactNode }) {
             <Button size="sm" variant="ghost" className="rounded-full" disabled={saving} onClick={close}>
               {count ? '취소' : '닫기'}
             </Button>
-            <Button size="sm" className="rounded-full" disabled={saving || !count} onClick={save}>
+            <Button size="sm" className="rounded-full" disabled={saving || !count} onClick={() => save()}>
               {saving ? '저장 중...' : '저장'}
             </Button>
           </div>
@@ -205,6 +213,22 @@ function AdminEditSession({ children }: { children: ReactNode }) {
           </Button>
         )}
       </div>
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>항목 {deletes.length}개를 삭제할까요?</DialogTitle>
+            <DialogDescription>저장하면 휴지통으로 이동합니다. 휴지통에서 다시 복구할 수 있습니다.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:space-x-0">
+            <Button variant="outline" onClick={() => setConfirming(false)}>
+              취소
+            </Button>
+            <Button variant="destructive" onClick={() => save(true)}>
+              삭제하고 저장
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Context.Provider>
   );
 }
