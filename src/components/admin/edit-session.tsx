@@ -7,8 +7,10 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { useSidebar } from '@/components/provider/SidebarProvider';
 import { editableFields, toFormValues, validateFields, type FieldDef } from '@/lib/admin-fields';
 import { adminRequest } from '@/lib/admin-client';
+import { cn } from '@/lib/utils';
 
 type Row = Record<string, unknown>;
 type Values = Record<string, string>;
@@ -71,6 +73,7 @@ let nextId = 0;
 
 function AdminEditSession({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const { open: sidebarOpen } = useSidebar();
   const [editing, setEditing] = useState(false);
   const [preview, setPreview] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -175,7 +178,13 @@ function AdminEditSession({ children }: { children: ReactNode }) {
   return (
     <Context.Provider value={session}>
       {children}
-      <div className="fixed inset-x-0 bottom-6 z-40 flex justify-center px-4 print:hidden">
+      {/* Centered on the content, which the open sidebar pushes right (see Main). */}
+      <div
+        className={cn(
+          'fixed right-0 bottom-6 z-40 flex justify-center px-4 transition-all duration-300 ease-in-out print:hidden',
+          sidebarOpen ? 'left-48' : 'left-0'
+        )}
+      >
         {editing ? (
           <div className="flex items-center gap-3 rounded-full border bg-background/95 py-1.5 pl-5 pr-1.5 text-sm shadow-lg backdrop-blur-sm">
             <span className="tabular-nums text-muted-foreground">변경 {count}개</span>
