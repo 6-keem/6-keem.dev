@@ -1,7 +1,8 @@
 // Helpers for /api/admin/* route handlers.
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { checkPermission, isRecentlySignedIn } from '@/lib/auth';
-import { supabaseAdmin } from '@/lib/supabase';
+import { PUBLIC_DATA_TAG, supabaseAdmin } from '@/lib/supabase';
 import { REAUTH_REQUIRED, validateFields, type FieldDef } from '@/lib/admin-fields';
 
 // Returns an error response to send back, or null when the request may go on.
@@ -43,6 +44,12 @@ export function dbError(error: unknown) {
   return NextResponse.json({ message: 'Database error' }, { status: 500 });
 }
 
+// Drops the cached public data (resume, projects, gallery) after an admin write.
+// expire: 0 so the next request refetches and the admin sees the change at once.
+export function invalidatePublicData() {
+  revalidateTag(PUBLIC_DATA_TAG, { expire: 0 });
+}
+
 // Flips deleted_at on a row that is currently live (delete) or deleted (restore).
 function setDeletedAt(table: string, id: number, deletedAt: string | null) {
   const q = supabaseAdmin().from(table).update({ deleted_at: deletedAt }).eq('id', id);
@@ -54,6 +61,7 @@ export async function softDeleteRow(table: string, id: number) {
   const { data, error } = await setDeletedAt(table, id, new Date().toISOString());
   if (error) return dbError(error);
   if (!data) return NextResponse.json({ message: 'Not found' }, { status: 404 });
+  invalidatePublicData();
   return NextResponse.json({ ok: true });
 }
 
@@ -61,5 +69,6 @@ export async function restoreRow(table: string, id: number) {
   const { data, error } = await setDeletedAt(table, id, null);
   if (error) return dbError(error);
   if (!data) return NextResponse.json({ message: 'Not found' }, { status: 404 });
+  invalidatePublicData();
   return NextResponse.json({ ok: true });
 }

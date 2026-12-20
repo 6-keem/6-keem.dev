@@ -1,6 +1,7 @@
+import { unstable_cache } from 'next/cache';
 import type { Photo } from '@/config/types';
 import type { FieldDef, FieldValue } from '@/lib/admin-fields';
-import { supabase, supabaseAdmin } from '@/lib/supabase';
+import { PUBLIC_DATA_TAG, supabase, supabaseAdmin } from '@/lib/supabase';
 
 export const GALLERY_TABLE = 'gallery_photo';
 
@@ -39,8 +40,8 @@ export function toGalleryRow(values: Record<string, FieldValue>) {
 export const photoUrl = (storagePath: string) =>
   supabase.storage.from(process.env.SUPABASE_BUCKET!).getPublicUrl(storagePath).data.publicUrl;
 
-// Non-deleted photos, newest first.
-export async function getPhotoList(): Promise<Photo[]> {
+// Non-deleted photos, newest first. Cached across requests until an admin write.
+export const getPhotoList = unstable_cache(async (): Promise<Photo[]> => {
   const { data, error } = await supabase
     .from(GALLERY_TABLE)
     .select('*')
@@ -55,7 +56,7 @@ export async function getPhotoList(): Promise<Photo[]> {
     tags: row.tags,
     location: row.location ?? '',
   }));
-}
+}, ['photo-list'], { tags: [PUBLIC_DATA_TAG] });
 
 // Rows for the admin editor, deleted ones included. Uses the secret key:
 // RLS hides deleted rows from the public client.

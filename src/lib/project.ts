@@ -1,8 +1,9 @@
 import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import { format } from 'date-fns';
 import type { Locale, Project } from '@/config/types';
 import type { FieldDef } from '@/lib/admin-fields';
-import { supabase, supabaseAdmin } from '@/lib/supabase';
+import { PUBLIC_DATA_TAG, supabase, supabaseAdmin } from '@/lib/supabase';
 import { loc } from '@/lib/resume';
 
 type Localized<K extends string> = { [P in `${K}_${Locale}`]: string };
@@ -39,8 +40,9 @@ const presentLang = {
   jp: '現在',
 };
 
-// Non-deleted projects, newest first, deduped per request.
-export const getProjectRows = cache(async (): Promise<ProjectRow[]> => {
+// Non-deleted projects, newest first. Cached across requests until an admin
+// write; deduped per request.
+export const getProjectRows = cache(unstable_cache(async (): Promise<ProjectRow[]> => {
   const { data, error } = await supabase
     .from('project')
     .select('*')
@@ -49,7 +51,7 @@ export const getProjectRows = cache(async (): Promise<ProjectRow[]> => {
     .order('id', { ascending: true });
   if (error) throw error;
   return (data ?? []) as ProjectRow[];
-});
+}, ['project-rows'], { tags: [PUBLIC_DATA_TAG] }));
 
 // Soft-deleted projects for the admin trash. Uses the secret key: RLS hides
 // deleted rows from the public client.

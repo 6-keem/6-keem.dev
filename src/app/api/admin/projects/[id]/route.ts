@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { parseId, readFields, requireAdmin, softDeleteRow } from '@/lib/admin-api';
+import { invalidatePublicData, parseId, readFields, requireAdmin, softDeleteRow } from '@/lib/admin-api';
 import { supabaseAdmin } from '@/lib/supabase';
 import { PROJECT_FIELDS } from '@/lib/project';
 import { projectDbError } from '../db-error';
@@ -28,6 +28,7 @@ export async function PATCH(req: Request, context: Context) {
   if (error) return projectDbError(error);
   if (!data) return notFound();
 
+  invalidatePublicData();
   return NextResponse.json({ ok: true });
 }
 
