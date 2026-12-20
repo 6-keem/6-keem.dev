@@ -1,0 +1,101 @@
+'use client';
+
+import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { toast } from 'sonner';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { LOCALES, localizedKey, type FieldDef } from '@/lib/admin-fields';
+import { cn } from '@/lib/utils';
+import { useEditSession } from './edit-session';
+
+type Props = {
+  // Item URL the row is saved to (PATCH).
+  url: string;
+  fields: FieldDef[];
+  row: Record<string, unknown>;
+  // Form key of the field, e.g. localizedKey('name', locale): on a locale's
+  // page only that locale's value is edited inline.
+  field: string;
+  multiline?: boolean;
+  className?: string;
+};
+
+// Text of one field. In edit mode it is outlined and turns into an input on
+// click; the edit is staged in the edit session, not saved. Visitors (and the
+// preview) get the plain text only.
+export default function EditableText({ url, fields, row, field, multiline, className }: Props) {
+  const session = useEditSession();
+  const [open, setOpen] = useState(false);
+  // Set once the input is done, so a blur fired while it unmounts is ignored.
+  const done = useRef(false);
+  const raw = session.read(url, row)[field];
+  const value = raw == null ? '' : String(raw);
+
+  if (!session.chrome) return value;
+
+  const def = fields.find((f) => f.name === field || (f.localized && LOCALES.some((l) => localizedKey(f.name, l) === field)));
+  const changed = value !== (row[field] == null ? '' : String(row[field]));
+
+  const commit = (next: string) => {
+    if (done.current) return;
+    done.current = true;
+    setOpen(false);
+    if (!next.trim() && (def?.localized || def?.required)) {
+      toast.error(`${def.label}: 비워둘 수 없습니다`);
+      return;
+    }
+    session.setField(url, fields, row, field, next);
+  };
+
+  const start = () => {
+    done.current = false;
+    setOpen(true);
+  };
+
+  // Keep clicks from following a surrounding link or opening a dialog.
+  const stop = (e: MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    if (e.key === 'Escape') {
+      done.current = true;
+      setOpen(false);
+    } else if (e.key === 'Enter' && (!multiline || e.metaKey || e.ctrlKey)) commit(e.currentTarget.value);
+  };
+
+  if (open) {
+    const props = {
+      autoFocus: true,
+      defaultValue: value,
+      'aria-label': def?.label ?? field,
+      onClick: stop,
+      onKeyDown,
+      onBlur: (e: { currentTarget: { value: string } }) => commit(e.currentTarget.value),
+      className: 'text-base font-normal text-foreground',
+    };
+    return multiline ? <Textarea rows={Math.max(3, value.split('\n').length)} {...props} /> : <Input {...props} />;
+  }
+
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      title={def?.label}
+      onClick={(e) => {
+        stop(e);
+        start();
+      }}
+      onKeyDown={(e) => e.key === 'Enter' && start()}
+      className={cn(
+        'cursor-text rounded-sm outline outline-1 outline-offset-2 transition-colors hover:bg-primary/5',
+        changed ? 'outline-amber-500' : 'outline-primary/30 hover:outline-primary',
+        !value && 'inline-block min-w-16 italic text-muted-foreground',
+        className
+      )}
+    >
+      {value || def?.label}
+    </span>
+  );
+}

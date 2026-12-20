@@ -15,9 +15,10 @@ export type GalleryPhotoRow = {
   deleted_at: string | null;
 };
 
-// Editable fields. tags is entered as a comma-separated list.
+// Editable fields. tags is entered as a comma-separated list. storage_path
+// comes from the upload and is never edited: changing it breaks the link to the file.
 export const GALLERY_FIELDS: FieldDef[] = [
-  { name: 'storage_path', label: '스토리지 경로 (버킷 내)', required: true },
+  { name: 'storage_path', label: '스토리지 경로 (버킷 내)', required: true, readOnly: true },
   { name: 'taken_on', label: '날짜 (YYYY-MM-DD)', required: true },
   { name: 'title', label: '제목' },
   { name: 'description', label: '설명', kind: 'textarea' },
