@@ -166,7 +166,7 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
                 return f.kind === 'textarea' ? (
                   <Textarea key={f.name} rows={2} {...props} />
                 ) : (
-                  <Input key={f.name} className="h-8" {...props} />
+                  <Input key={f.name} type={f.kind === 'date' ? 'date' : undefined} className="h-8 dark:[color-scheme:dark]" {...props} />
                 );
               })}
               <div className="flex justify-end gap-1">

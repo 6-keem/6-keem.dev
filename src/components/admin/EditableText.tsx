@@ -4,7 +4,7 @@ import { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode }
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { LOCALES, localizedKey, type FieldDef } from '@/lib/admin-fields';
+import { LOCALES, isIsoDate, localizedKey, type FieldDef } from '@/lib/admin-fields';
 import { cn } from '@/lib/utils';
 import { useEditSession } from './edit-session';
 
@@ -40,11 +40,17 @@ export default function EditableText({ url, fields, row, field, multiline, class
 
   const def = fields.find((f) => f.name === field || (f.localized && LOCALES.some((l) => localizedKey(f.name, l) === field)));
   const changed = value !== (row[field] == null ? '' : String(row[field]));
+  const date = def?.kind === 'date';
 
-  const commit = (next: string) => {
+  // `invalid`: a date input holding a partial or impossible date (its value is then '').
+  const commit = (next: string, invalid = false) => {
     if (done.current) return;
     done.current = true;
     setOpen(false);
+    if (date && (invalid || (next && !isIsoDate(next)))) {
+      toast.error(`${def.label}: 올바른 날짜가 아닙니다`);
+      return;
+    }
     if (!next.trim() && (def?.localized || def?.required)) {
       toast.error(`${def.label}: 비워둘 수 없습니다`);
       return;
@@ -67,7 +73,7 @@ export default function EditableText({ url, fields, row, field, multiline, class
     if (e.key === 'Escape') {
       done.current = true;
       setOpen(false);
-    } else if (e.key === 'Enter' && (!multiline || e.metaKey || e.ctrlKey)) commit(e.currentTarget.value);
+    } else if (e.key === 'Enter' && (!multiline || e.metaKey || e.ctrlKey)) commit(e.currentTarget.value, e.currentTarget.validity.badInput);
   };
 
   if (open) {
@@ -77,9 +83,10 @@ export default function EditableText({ url, fields, row, field, multiline, class
       'aria-label': def?.label ?? field,
       onClick: stop,
       onKeyDown,
-      onBlur: (e: { currentTarget: { value: string } }) => commit(e.currentTarget.value),
+      onBlur: (e: { currentTarget: HTMLInputElement | HTMLTextAreaElement }) => commit(e.currentTarget.value, e.currentTarget.validity.badInput),
       className: INPUT_CLASS,
     };
+    if (date) return <Input type="date" {...props} className={cn(INPUT_CLASS, 'dark:[color-scheme:dark]')} />;
     if (!multiline) return <Input {...props} />;
     return (
       <Textarea
