@@ -1,7 +1,9 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import GalleryContent from "./GalleryContent";
 import GalleryHeader from "./GalleryHeader";
+import { GALLERY_ENDPOINT } from "./GalleryAdmin";
+import { useEditSession } from "@/components/admin/edit-session";
 import { Photo } from "@/config/types";
 
 export type Location = "Recently" | "Universal" | "Japan" | "Europe";
@@ -17,7 +19,40 @@ const shuffleArray = (array: Photo[], location?: Location) => {
         .map(({ item }) => item);
 };
 
-export const Gallery = ({ photoList, admin }: { photoList: Photo[]; admin?: ReactNode }) => {
+const splitTags = (tags: string) =>
+    tags.split(",").map((t) => t.trim()).filter(Boolean);
+
+// The photo list with the edit session's pending changes applied, so the
+// admin's preview shows what visitors will see after Save.
+const applyPending = (photoList: Photo[], session: ReturnType<typeof useEditSession>): Photo[] => [
+    ...session.created(GALLERY_ENDPOINT).map((c, i) => ({
+        id: -(i + 1),
+        thumbnail: c.values.thumbnail,
+        title: c.values.title ?? "",
+        location: c.values.location ?? "",
+        tags: splitTags(c.values.tags ?? ""),
+    })),
+    ...photoList
+        .filter((p) => !session.isRemoved(`${GALLERY_ENDPOINT}/${p.id}`))
+        .map((p) => {
+            const row = session.read(`${GALLERY_ENDPOINT}/${p.id}`, {
+                title: p.title,
+                location: p.location,
+                tags: p.tags.join(", "),
+            });
+            return { ...p, title: String(row.title), location: String(row.location), tags: splitTags(String(row.tags)) };
+        }),
+];
+
+export const Gallery = ({ photoList: savedList, admin }: { photoList: Photo[]; admin?: ReactNode }) => {
+    const session = useEditSession();
+    // Visitors get the saved list as is. For the admin, keep the list's identity
+    // stable while nothing changes so the gallery doesn't reshuffle on every render.
+    const pendingKey = session.isAdmin ? JSON.stringify(applyPending(savedList, session)) : null;
+    const photoList = useMemo<Photo[]>(
+        () => (pendingKey ? JSON.parse(pendingKey) : savedList),
+        [pendingKey, savedList]
+    );
     const [currentLocation, setCurrentLocation] =
         useState<Location>("Universal");
     const [selectedPhotoList, setSelectedPhotoList] = useState<Photo[]>(
@@ -40,7 +75,7 @@ export const Gallery = ({ photoList, admin }: { photoList: Photo[]; admin?: Reac
         <section className="mx-auto mt-12 w-full px-2 sm:px-4 md:px-8 lg:px-12 xl:px-16">
             <GalleryHeader location={currentLocation} />
             {admin}
-            <GalleryContent photoList={selectedPhotoList} />
+            {!session.chrome && <GalleryContent photoList={selectedPhotoList} />}
         </section>
     );
 };

@@ -68,11 +68,11 @@ export async function getGalleryAdminRows() {
     .order('taken_on', { ascending: false })
     .order('id', { ascending: false });
   if (error) throw error;
-  // The form edits tags as one comma-separated string; label is what the list shows.
+  // The editor edits tags as one comma-separated string and shows the thumbnail.
   const rows = (data as GalleryPhotoRow[]).map((row) => ({
     ...row,
     tags: row.tags.join(', '),
-    label: row.title || row.storage_path,
+    thumbnail: photoUrl(row.storage_path),
   }));
   return { items: rows.filter((r) => !r.deleted_at), trash: rows.filter((r) => r.deleted_at) };
 }
