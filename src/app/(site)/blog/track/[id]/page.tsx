@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import ArticleList from '@/components/post_list/blog/ArticleList';
 import TrackHeader from '@/components/post_list/blog/TrackHeader';
 import { baseDomain, blogName, blogThumbnailURL } from '@/config/const';
-import { getHeroPosts, getHotPosts, getTrackDetail, getTrackPosts } from '@/lib/supabase-function';
+import { getTrackDetail, getTrackPosts } from '@/lib/supabase-function';
 
 type Props = Promise<{ id: string }>;
 
@@ -31,16 +31,12 @@ const TrackPage = async ({ params }: { params: Props }) => {
   const trackId = Number(id);
   if (!Number.isFinite(trackId)) notFound();
 
-  const [detail, posts, heroPosts, hotPosts] = await Promise.all([
+  const [detail, posts] = await Promise.all([
     getTrackDetail(trackId),
     getTrackPosts(trackId),
-    getHeroPosts(),
-    getHotPosts(5),
   ]);
   if (!detail) notFound();
 
-  const recommendedIds = new Set(heroPosts.map((p) => p.id));
-  const hotIds = new Set(hotPosts.map((p) => p.id));
   const orderedPosts = [...posts].sort((a, b) => b.date.toString().localeCompare(a.date.toString()));
 
   return (
@@ -53,7 +49,7 @@ const TrackPage = async ({ params }: { params: Props }) => {
       />
 
       <section className="mx-auto mt-16 mb-24 w-full max-w-[1130px] px-4 md:px-12">
-        <ArticleList posts={orderedPosts} title="에피소드" recommendedIds={recommendedIds} hotIds={hotIds} />
+        <ArticleList posts={orderedPosts} title="에피소드" />
       </section>
     </>
   );

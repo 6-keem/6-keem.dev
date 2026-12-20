@@ -148,12 +148,6 @@ export async function getHeroPosts(): Promise<Post[]> {
   return ((data ?? []) as PostRpcRow[]).map(mapPostRow);
 }
 
-export async function getHotPosts(p_limit: number = 5, p_window_days: number = 7): Promise<Post[]> {
-  const { data, error } = await supabase.rpc('get_hot_posts', { p_limit, p_window_days });
-  if (error) throw error;
-  return ((data ?? []) as PostRpcRow[]).map(mapPostRow);
-}
-
 export async function getPostsIndex(): Promise<{ category: string; slug: string }[]> {
   const { data, error } = await supabase.rpc('get_posts_index');
   if (error) throw error;

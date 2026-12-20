@@ -4,14 +4,11 @@ import AdminActions from '@/components/admin/AdminActions';
 import { PostBody } from '@/components/post_detail/PostBody';
 import { PostFooter } from '@/components/post_detail/PostFooter';
 import { PostHeader } from '@/components/post_detail/PostHeader';
-import ViewTracker from '@/components/post_detail/ViewTracker';
 import { TocRegistrar } from '@/components/post_list/TocRegister';
 import { checkPermission } from '@/lib/auth';
 import { baseDomain, blogName, blogThumbnailURL } from '@/config/const';
 import { parseToc } from '@/lib/post';
 import {
-  getHeroPosts,
-  getHotPosts,
   getPostDetail,
   getPostsIndex,
 } from '@/lib/supabase-function';
@@ -69,24 +66,17 @@ const PostDetail = async ({ params }: { params: Props }) => {
   const slug = decodeURIComponent((await params).slug);
 
   const isAdmin = await checkPermission();
-  const [detail, heroPosts, hotPosts] = await Promise.all([
-    getPostDetail(category, slug, { includeUnpublished: isAdmin }),
-    getHeroPosts(),
-    getHotPosts(5),
-  ]);
+  const detail = await getPostDetail(category, slug, { includeUnpublished: isAdmin });
   const currentPost = detail[0];
   if (!currentPost) notFound();
 
-  const isRecommended = heroPosts.some((h) => h.id === currentPost.id);
-  const isHot = hotPosts.some((h) => h.id === currentPost.id);
   const toc = parseToc(currentPost.content);
 
   return (
     <div className="prose mx-auto w-full px-5 dark:prose-invert sm:px-6 max-w-[750px]">
-      <ViewTracker postId={currentPost.id} />
       <TocRegistrar toc={toc} />
       <div className=" mx-auto w-full">
-        <PostHeader post={currentPost} isRecommended={isRecommended} isHot={isHot} />
+        <PostHeader post={currentPost} />
         <article className="relative">
           <PostBody currentPost={currentPost} />
         </article>
