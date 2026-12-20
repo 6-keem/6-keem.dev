@@ -1,4 +1,5 @@
-import { GithubIcon, PanelLeft } from 'lucide-react';
+import { PanelLeft } from 'lucide-react';
+import { Github as GithubIcon } from '@/components/icons/github';
 import Image from 'next/image';
 import { Button } from '../ui/button';
 import { ThemeToggle } from './ThemeToggle';

@@ -23,7 +23,7 @@ type Props = {
   onTagKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   removeTag: (tag: string) => void;
 
-  fileInputRef: React.RefObject<HTMLInputElement>;
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
   thumbnailFile: File | null;
   thumbnailPreview: string;
   isDragOver: boolean;

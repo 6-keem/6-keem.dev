@@ -1,4 +1,4 @@
-import { PropsWithChildren } from 'react';
+import type { JSX, PropsWithChildren } from 'react';
 
 import * as Icon from './Icons';
 import { cn } from '@/lib/utils';

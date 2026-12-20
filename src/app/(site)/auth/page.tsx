@@ -1,4 +1,4 @@
-import { Github } from 'lucide-react';
+import { Github } from '@/components/icons/github';
 import Link from 'next/link';
 import { signIn } from '@/lib/auth';
 import { blogName } from '@/config/const';

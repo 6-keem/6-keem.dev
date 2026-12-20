@@ -1,6 +1,6 @@
 'use client';
 
-import { Youtube } from 'lucide-react';
+import { Youtube } from '@/components/icons/youtube';
 import IconToolButton from './IconToolButton';
 import { insertAtCursor } from './insertAtCursor';
 import { youtubeSnippet } from './snippets';

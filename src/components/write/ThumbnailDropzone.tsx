@@ -10,7 +10,7 @@ type Props = {
   onDrop: React.DragEventHandler<HTMLDivElement>;
   onFiles: (files: FileList | null) => void;
   clearThumbnail: () => void;
-  fileInputRef: React.RefObject<HTMLInputElement>;
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
 };
 
 export default function ThumbnailDropzone({
