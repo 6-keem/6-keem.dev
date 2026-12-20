@@ -7,14 +7,21 @@ import {
     CardTitle,
 } from "@/components/ui/card";
 import { Project } from "@/config/types";
+import type { ReactNode } from "react";
 
 interface Props {
     project: Project;
+    // Shown instead of the plain title/description (inline editing).
+    title?: ReactNode;
+    desc?: ReactNode;
 }
 
-export function ProjectCard({ project }: Props) {
-    const { title, desc, startMonthString, endMonthString, tags, link } =
-        project;
+export function ProjectCard({
+    project,
+    title = project.title,
+    desc = project.desc,
+}: Props) {
+    const { startMonthString, endMonthString, tags, link } = project;
     const tagList = tags.split(",").map((item) => item.trim());
 
     return (
