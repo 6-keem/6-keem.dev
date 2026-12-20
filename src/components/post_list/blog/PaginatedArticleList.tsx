@@ -8,16 +8,14 @@ interface Props {
   currentPage: number;
   totalPages: number;
   basePath: string;
-  recommendedIds?: Set<number>;
-  hotIds?: Set<number>;
 }
 
-export default function PaginatedArticleList({ posts, category, currentPage, totalPages, basePath, recommendedIds, hotIds }: Props) {
+export default function PaginatedArticleList({ posts, category, currentPage, totalPages, basePath }: Props) {
   const title = category ?? '전체 아티클';
 
   return (
     <div id="article-list-top" className="scroll-mt-20">
-      <ArticleList posts={posts} title={title} recommendedIds={recommendedIds} hotIds={hotIds} />
+      <ArticleList posts={posts} title={title} />
       <Pagination currentPage={currentPage} totalPages={totalPages} basePath={basePath} anchorId="article-list-top" />
     </div>
   );
