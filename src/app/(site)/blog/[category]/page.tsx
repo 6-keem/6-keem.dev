@@ -3,6 +3,7 @@ import { Metadata } from 'next';
 import PostListPage from '@/components/post_list/PostListPage';
 import { baseDomain, blogName, blogThumbnailURL } from '@/config/const';
 import { getCategoryList } from '@/lib/supabase-function';
+import AdminActions from '@/components/admin/AdminActions';
 
 type Props = Promise<{ category: string }>;
 
@@ -43,7 +44,12 @@ const CategoryPage = async ({ params, searchParams }: { params: Props; searchPar
   const sp = await searchParams;
   const page = sp.page ? Number(sp.page) : 1;
   const decodedCategory = decodeURIComponent(category);
-  return <PostListPage category={decodedCategory} page={Number.isFinite(page) ? page : 1} />;
+  return (
+    <>
+      <PostListPage category={decodedCategory} page={Number.isFinite(page) ? page : 1} />
+      <AdminActions />
+    </>
+  );
 };
 
 export default CategoryPage;

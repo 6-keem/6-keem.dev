@@ -20,3 +20,11 @@ export const supabase: SupabaseClient = new Proxy({} as SupabaseClient, {
     return Reflect.get(getClient() as unknown as object, prop, getClient());
   },
 });
+
+export const supabaseAdmin = () => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const serviceKey = process.env.SUPABASE_SECRET_KEY!;
+  return createClient(url, serviceKey, {
+    auth: { persistSession: false },
+  });
+};

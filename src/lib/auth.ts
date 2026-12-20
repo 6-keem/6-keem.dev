@@ -1,36 +1,38 @@
-import NextAuth from "next-auth";
-import GitHub from "next-auth/providers/github";
+import NextAuth from 'next-auth';
+import GitHub from 'next-auth/providers/github';
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
-    providers: [
-        GitHub({
-            clientId: process.env.GITHUB_ID!,
-            clientSecret: process.env.GITHUB_SECRET!,
-            authorization: {
-                params: {
-                    scope: "read:user user:follow user:email",
-                },
-            },
-        }),
-    ],
-    callbacks: {
-        async jwt({ token, account }) {
-            if (account?.access_token) {
-                const followersRes = await fetch("https://api.github.com/user/followers", {
-                    headers: { Authorization: `Bearer ${account.access_token}` },
-                });
-                const followers = await followersRes.json();
-
-                token.followers = followers;
-            }
-            return token;
+  providers: [
+    GitHub({
+      clientId: process.env.GITHUB_ID!,
+      clientSecret: process.env.GITHUB_SECRET!,
+      authorization: {
+        params: {
+          scope: 'read:user user:email',
         },
-
-        async session({ session, token }) {
-            if (token.followers) {
-                session.user.followers = token.followers;
-            }
-            return session;
-        },
+      },
+    }),
+  ],
+  callbacks: {
+    async jwt({ token, account }) {
+      // Numeric GitHub user id: stable, unlike the email, which the user can change.
+      if (account?.provider === 'github') {
+        token.githubId = account.providerAccountId;
+      }
+      return token;
     },
+    async session({ session, token }) {
+      if (token.githubId) {
+        session.user.githubId = token.githubId;
+      }
+      return session;
+    },
+  },
 });
+
+export const checkPermission = async (): Promise<boolean> => {
+  const session = await auth();
+  const adminGithubId = process.env.ADMIN_GITHUB_ID;
+
+  return !!(adminGithubId && session?.user?.githubId === adminGithubId);
+};
