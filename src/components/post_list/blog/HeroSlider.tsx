@@ -51,7 +51,7 @@ export default function HeroSlider({ posts }: { posts: Post[] }) {
                   {current.category}
                 </button>
               </div>
-              <h1 className="text-4xl md:text-5xl font-extrabold text-foreground leading-tight mb-5 line-clamp-2 transition-colors duration-200 group-hover/hero:text-title-hover">
+              <h1 className="text-4xl md:text-5xl font-extrabold text-foreground leading-tight md:leading-none mb-5 line-clamp-2 transition-colors duration-200 group-hover/hero:text-title-hover">
                 {current.title}
               </h1>
               {current.description && (
