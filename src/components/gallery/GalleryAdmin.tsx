@@ -136,8 +136,7 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
 
   return (
     <div className="mb-16 space-y-6">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">사진 {items.length}장 · 글자를 눌러 수정</p>
+      <div className="flex items-center justify-end gap-2">
         <input
           ref={fileRef}
           type="file"

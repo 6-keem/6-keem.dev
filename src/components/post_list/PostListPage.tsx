@@ -2,30 +2,16 @@ import {
   getHeroPosts,
   getPostsCount,
   getPostsLazy,
-  getTrackSummary,
 } from '@/lib/supabase-function';
 import { checkPermission } from '@/lib/auth';
 import HeroSlider from './blog/HeroSlider';
 import PaginatedArticleList from './blog/PaginatedArticleList';
-import TrackSection, { TrackCardData } from './blog/TrackSection';
 
 const PAGE_SIZE = 5;
 
 interface PostListProps {
   category?: string;
   page?: number;
-}
-
-async function loadTrackCards(): Promise<TrackCardData[]> {
-  const summary = await getTrackSummary();
-  return summary.map((t) => ({
-    id: t.id,
-    name: t.trackName,
-    description: t.description ?? t.firstPostDescription,
-    count: t.postCount,
-    thumbnail: t.thumbnailUrl ?? t.firstPostThumbnail,
-    href: `/blog/track/${t.id}`,
-  } satisfies TrackCardData));
 }
 
 const PostListPage = async ({ category, page = 1 }: PostListProps) => {
@@ -35,11 +21,10 @@ const PostListPage = async ({ category, page = 1 }: PostListProps) => {
 
   const isAdmin = await checkPermission();
   const adminOpts = { includeUnpublished: isAdmin };
-  const [pagePosts, totalCount, heroPosts, tracks] = await Promise.all([
+  const [pagePosts, totalCount, heroPosts] = await Promise.all([
     getPostsLazy(category, PAGE_SIZE, offset, adminOpts),
     getPostsCount(category, adminOpts),
     getHeroPosts(),
-    isRoot ? loadTrackCards() : Promise.resolve([]),
   ]);
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const basePath = category ? `/blog/${category}` : '/blog';
@@ -59,8 +44,6 @@ const PostListPage = async ({ category, page = 1 }: PostListProps) => {
           />
         </main>
       </section>
-
-      {isRoot && <TrackSection tracks={tracks} />}
     </>
   );
 };
