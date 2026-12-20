@@ -1,4 +1,4 @@
-import { Github } from 'lucide-react';
+import { Github } from '@/components/icons/github';
 export const RESUME_DATA_KO: ResumeData = {
   name: '김상준',
   initials: '상준',
