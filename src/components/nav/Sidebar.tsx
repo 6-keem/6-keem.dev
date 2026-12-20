@@ -4,7 +4,7 @@ import { useSidebar } from '@/components/provider/SidebarProvider';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { ArrowLeft, LogIn, LogOut } from 'lucide-react';
+import { ArrowLeft, LogOut } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useSession, signOut } from 'next-auth/react';
 
@@ -105,8 +105,9 @@ export default function Sidebar() {
         </motion.ul>
       </div>
 
-      <div className="border-t border-border/60 p-4">
-        {status === 'loading' ? null : session?.user ? (
+      {/* Admin login lives at /auth and is not linked from the site. */}
+      {status !== 'loading' && session?.user && (
+        <div className="border-t border-border/60 p-4">
           <button
             type="button"
             onClick={() => signOut({ callbackUrl: '/' })}
@@ -115,16 +116,8 @@ export default function Sidebar() {
             <LogOut className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-0.5" strokeWidth={2} />
             <span>로그아웃</span>
           </button>
-        ) : (
-          <Link
-            href="/auth"
-            className="group flex items-center gap-2 rounded-md bg-primary/10 px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
-          >
-            <LogIn className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" strokeWidth={2} />
-            <span>로그인</span>
-          </Link>
-        )}
-      </div>
+        </div>
+      )}
     </aside>
   );
 }
