@@ -6,6 +6,16 @@ import { supabaseAdmin } from '@/lib/supabase';
 const BUCKET = process.env.SUPABASE_BUCKET!;
 const MAX_BYTES = 5 * 1024 * 1024;
 
+// Raster formats only: SVG can carry script, and the extension comes from this
+// map rather than the client's file name.
+const EXT_BY_TYPE: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+  'image/avif': 'avif',
+};
+
 export async function POST(req: Request) {
   try {
     if (!(await checkPermission())) {
@@ -18,14 +28,14 @@ export async function POST(req: Request) {
     if (!(file instanceof File)) {
       return NextResponse.json({ error: 'file is required' }, { status: 400 });
     }
-    if (!file.type.startsWith('image/')) {
-      return NextResponse.json({ error: 'only image/* allowed' }, { status: 400 });
+    const ext = EXT_BY_TYPE[file.type];
+    if (!ext) {
+      return NextResponse.json({ error: 'only png, jpg, gif, webp, avif allowed' }, { status: 400 });
     }
     if (file.size > MAX_BYTES) {
       return NextResponse.json({ error: 'file too large' }, { status: 400 });
     }
 
-    const ext = file.name.split('.').pop() || 'png';
     const path = `${new Date().toISOString().slice(0, 10)}/${randomUUID()}.${ext}`;
 
     const supabase = supabaseAdmin();

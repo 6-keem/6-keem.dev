@@ -21,7 +21,10 @@ export async function GET(req: Request) {
     filter_date: date,
   });
 
-  if (error) return NextResponse.json({ ok: false, message: error.message }, { status: 500 });
+  if (error) {
+    console.error(error);
+    return NextResponse.json({ ok: false, message: 'Internal Server Error' }, { status: 500 });
+  }
 
   const item = (data ?? [])[0];
   if (!item) return NextResponse.json({ ok: false, message: 'Not found' }, { status: 404 });
