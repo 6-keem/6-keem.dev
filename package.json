@@ -6,8 +6,7 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
-    "import-mdx": "node --loader ts-node/esm scripts/importMdx.ts"
+    "lint": "eslint ."
   },
   "type": "module",
   "dependencies": {
@@ -67,7 +66,6 @@
     "eslint-config-next": "^16.5.3",
     "postcss": "^8",
     "tailwindcss": "^4.3.5",
-    "ts-node": "^10.9.2",
     "typescript": "^5.9.2"
   }
 }

@@ -36,8 +36,6 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     "types/next-auth.d.ts",
-    "scripts/importMdx.cjs",
-    "scripts/importMdx.cjs",
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
