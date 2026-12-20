@@ -64,7 +64,7 @@ export default function EditorPane({
   onInsertImage,
 }: Props) {
   const fieldBase =
-    'w-full rounded-xl border border-border bg-background/70 px-4 py-3 text-sm text-foreground outline-none ' +
+    'w-full rounded-xl border border-border bg-background/70 px-4 py-3 text-sm text-foreground outline-hidden ' +
     'placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/25 focus:border-primary/40';
   const label = 'mb-2 text-xs font-semibold text-foreground/70';
 
@@ -105,7 +105,7 @@ export default function EditorPane({
               value={meta.title}
               onChange={(e) => setMeta((m) => ({ ...m, title: e.target.value }))}
               placeholder="제목을 입력하세요"
-              className="flex-1 min-w-0 border-0 bg-transparent p-0 text-[2.6rem] font-extrabold leading-tight tracking-tight text-foreground outline-none placeholder:text-muted-foreground"
+              className="flex-1 min-w-0 border-0 bg-transparent p-0 text-[2.6rem] font-extrabold leading-tight tracking-tight text-foreground outline-hidden placeholder:text-muted-foreground"
             />
             <button
               type="button"
@@ -189,7 +189,7 @@ export default function EditorPane({
           </div>
 
           <div className="mt-8">
-            <div className="sticky top-0 z-30 -mx-8 px-8 py-2.5 bg-card/85 backdrop-blur">
+            <div className="sticky top-0 z-30 -mx-8 px-8 py-2.5 bg-card/85 backdrop-blur-sm">
               <EditorToolbar content={content} setContent={setContent} />
             </div>
 
@@ -201,7 +201,7 @@ export default function EditorPane({
                 setContent(e.target.value);
                 autoResize(e.currentTarget);
               }}
-              className="mt-6 min-h-[70vh] w-full resize-none border-0 bg-transparent p-0 font-pretendard text-[1.05rem] leading-8 text-foreground outline-none placeholder:text-muted-foreground overflow-hidden scrollbar-hide"
+              className="mt-6 min-h-[70vh] w-full resize-none border-0 bg-transparent p-0 font-pretendard text-[1.05rem] leading-8 text-foreground outline-hidden placeholder:text-muted-foreground overflow-hidden scrollbar-hide"
               spellCheck={false}
               placeholder="당신의 이야기를 적어보세요..."
               onDrop={async (e) => {
@@ -233,7 +233,7 @@ export default function EditorPane({
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-border bg-card/85 backdrop-blur">
+      <div className="shrink-0 border-t border-border bg-card/85 backdrop-blur-sm">
         <StickyActionBar onExit={onExit} onTempSave={onTempSave} onPublish={onPublish} />
       </div>
     </section>

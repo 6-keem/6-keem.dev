@@ -7,7 +7,7 @@ export default function SignIn() {
   return (
     <main className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-16">
       <div className="w-full max-w-sm">
-        <div className="rounded-2xl border border-border/60 bg-card/70 p-8 shadow-sm backdrop-blur-sm">
+        <div className="rounded-2xl border border-border/60 bg-card/70 p-8 shadow-xs backdrop-blur-xs">
           <div className="mb-8 text-center">
             <Link
               href="/"

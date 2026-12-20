@@ -8,7 +8,7 @@ type Props = {
 
 export default function StickyActionBar({ onExit, onTempSave, onPublish }: Props) {
   return (
-    <div className="sticky bottom-0 z-20 border-t border-border bg-card/95 backdrop-blur">
+    <div className="sticky bottom-0 z-20 border-t border-border bg-card/95 backdrop-blur-sm">
       <div className="flex items-center justify-between px-6 py-4">
         <button type="button" className="text-sm font-semibold text-foreground/80 hover:text-foreground" onClick={onExit}>
           나가기

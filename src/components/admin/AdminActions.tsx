@@ -20,12 +20,12 @@ export default async function AdminActions({ postId }: Props) {
         <>
           <DeletePostButton
             postId={postId}
-            className={`${buttonBase} border border-red-500/50 bg-background/90 text-red-600 backdrop-blur hover:bg-red-600 hover:text-white dark:border-red-500/50 dark:text-red-400 dark:hover:bg-red-600 dark:hover:text-white`}
+            className={`${buttonBase} border border-red-500/50 bg-background/90 text-red-600 backdrop-blur-sm hover:bg-red-600 hover:text-white dark:border-red-500/50 dark:text-red-400 dark:hover:bg-red-600 dark:hover:text-white`}
           />
           <Link
             href={`/editor?id=${postId}`}
             aria-label="이 글 수정"
-            className={`${buttonBase} border border-border bg-background/90 text-foreground backdrop-blur hover:bg-muted`}
+            className={`${buttonBase} border border-border bg-background/90 text-foreground backdrop-blur-sm hover:bg-muted`}
           >
             <Pencil className="h-4 w-4" />
             <span>수정</span>

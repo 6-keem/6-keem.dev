@@ -26,7 +26,7 @@ export default function TrackDialog({ open, onOpenChange, onCreated }: Props) {
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const fieldBase =
-    'w-full rounded-xl border border-border bg-background/70 px-4 py-3 text-sm text-foreground outline-none ' +
+    'w-full rounded-xl border border-border bg-background/70 px-4 py-3 text-sm text-foreground outline-hidden ' +
     'placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/25 focus:border-primary/40';
   const label = 'mb-2 text-xs font-semibold text-foreground/70';
 
