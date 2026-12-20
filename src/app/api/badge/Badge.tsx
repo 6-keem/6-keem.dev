@@ -1,6 +1,9 @@
 import { Post } from '@/config/types';
 import { getPostDetail, getPosts } from '@/lib/supabase-function';
 
+const escapeXml = (value: string) =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+
 const svgStyles = `
   @keyframes heartBeat {
     0% { transform: scale(1); }
@@ -89,7 +92,7 @@ export default async function BlogBadge({
             text-anchor="middle"
             dominant-baseline="middle"
           >
-            ${item}
+            ${escapeXml(item)}
           </text>
         </g>
       `;
@@ -139,7 +142,7 @@ export default async function BlogBadge({
         font-size="14"
         font-weight="bold"
       >
-        ${post.title.length >= 50 ? post.title.slice(0, 50) + '...' : post.title}
+        ${escapeXml(post.title.length >= 50 ? post.title.slice(0, 50) + '...' : post.title)}
       </text>
       <text
         x="25"
@@ -149,7 +152,7 @@ export default async function BlogBadge({
         font-weight="lighter"
       >
         <tspan>
-        ${post.description.length >= 60 ? post.description.slice(0, 60) + '...' : post.description}
+        ${escapeXml(post.description.length >= 60 ? post.description.slice(0, 60) + '...' : post.description)}
         </tspan>
       </text>
 
