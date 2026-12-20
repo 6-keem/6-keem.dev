@@ -1,6 +1,5 @@
 'use client';
 
-import { Flame, ThumbsUp } from 'lucide-react';
 import type { Post } from '@/config/types';
 import ScrollTopLink from '@/components/common/ScrollTopLink';
 import { useNavigateAndScrollTop } from '@/lib/smooth-navigate';
@@ -8,13 +7,9 @@ import { useNavigateAndScrollTop } from '@/lib/smooth-navigate';
 function ArticleItem({
   post,
   isFirst,
-  isRecommended = false,
-  isHot = false,
 }: {
   post: Post;
   isFirst: boolean;
-  isRecommended?: boolean;
-  isHot?: boolean;
 }) {
   const navigate = useNavigateAndScrollTop();
   const href = `/blog/${post.category}/${post.date.toString()}`;
@@ -29,16 +24,6 @@ function ArticleItem({
           {post.published === false && (
             <span className="inline-flex items-center text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-md px-2 py-1 text-xs font-semibold uppercase tracking-wide">
               Draft
-            </span>
-          )}
-          {isRecommended && (
-            <span className="inline-flex items-center text-recommend bg-recommend-soft rounded-md px-2 py-1" aria-label="recommended">
-              <ThumbsUp className="h-4 w-4" />
-            </span>
-          )}
-          {isHot && (
-            <span className="inline-flex items-center text-hot bg-hot-soft rounded-md px-2 py-1" aria-label="hot">
-              <Flame className="h-4 w-4" />
             </span>
           )}
           <button
@@ -75,26 +60,16 @@ function ArticleItem({
 export default function ArticleList({
   posts,
   title = '전체 아티클',
-  recommendedIds,
-  hotIds,
 }: {
   posts: Post[];
   title?: string;
-  recommendedIds?: Set<number>;
-  hotIds?: Set<number>;
 }) {
   return (
     <section>
       <h2 className="text-3xl md:text-4xl font-extrabold text-foreground tracking-tight mb-2">{title}</h2>
       <div className="mt-9">
         {posts.map((post, i) => (
-          <ArticleItem
-            key={post.id}
-            post={post}
-            isFirst={i === 0}
-            isRecommended={recommendedIds?.has(post.id)}
-            isHot={hotIds?.has(post.id)}
-          />
+          <ArticleItem key={post.id} post={post} isFirst={i === 0} />
         ))}
       </div>
     </section>

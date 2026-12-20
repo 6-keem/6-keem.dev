@@ -55,10 +55,10 @@ export const DATAS = {
     aboutClassName: '',
   },
   ko: {
-    aboutClassName: 'sm:whitespace-pre-wrap whitespace-normal',
+    aboutClassName: 'whitespace-normal',
   },
   jp: {
-    aboutClassName: 'sm:whitespace-pre-wrap whitespace-normal',
+    aboutClassName: 'whitespace-normal',
   },
 };
 
