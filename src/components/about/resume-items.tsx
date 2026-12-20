@@ -51,16 +51,16 @@ export function ProfileSummary({ profile, locale }: { profile: ResumeProfile; lo
     </ReactMarkdown>
   );
   if (session.chrome) {
-    // The editor keeps the summary's size and type so clicking it does not
-    // shift the layout.
+    // Edited in place as rendered, so clicking it changes nothing on screen.
     return (
       <EditableText
         url={PROFILE_URL}
         fields={PROFILE_FIELDS}
         row={profile}
         field={field}
-        multiline
-        className="w-full text-center"
+        rich
+        // Bold typed while editing (<b>) looks like the saved bold.
+        className="[&_b]:text-zinc-700 dark:[&_b]:text-zinc-200"
       >
         {markdown}
       </EditableText>

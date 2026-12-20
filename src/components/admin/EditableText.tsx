@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { LOCALES, isIsoDate, localizedKey, type FieldDef } from '@/lib/admin-fields';
 import { cn } from '@/lib/utils';
 import DateEditor from './DateEditor';
+import { htmlToMarkdown, placeCaret } from './rich-text';
 import { useEditSession } from './edit-session';
 
 const INPUT_CLASS = 'text-base font-normal text-foreground';
@@ -24,6 +25,9 @@ type Props = {
   // page only that locale's value is edited inline.
   field: string;
   multiline?: boolean;
+  // Edit the rendered children in place (bold and paragraphs) instead of the
+  // markdown source, so clicking does not change what is shown.
+  rich?: boolean;
   // Applied to the outlined text and, for multiline, to the textarea too.
   className?: string;
   // Shown in edit mode in place of the raw value (e.g. rendered markdown).
@@ -33,11 +37,19 @@ type Props = {
 // Text of one field. In edit mode it is outlined and turns into an input on
 // click; the edit is staged in the edit session, not saved. Visitors (and the
 // preview) get the plain text only.
-export default function EditableText({ url, fields, row, field, multiline, className, children }: Props) {
+export default function EditableText({ url, fields, row, field, multiline, rich, className, children }: Props) {
   const session = useEditSession();
   const [open, setOpen] = useState(false);
   // Set once the input is done, so a blur fired while it unmounts is ignored.
   const done = useRef(false);
+  // Width of the text when it was clicked: the textarea keeps it, since a
+  // parent sized by its content gives `w-full` nothing to fill.
+  const [width, setWidth] = useState<number>();
+  // Rich mode: the rendered HTML and click point the editor starts from.
+  const [richStart, setRichStart] = useState<{ html: string; point?: { x: number; y: number } }>();
+  // Rich mode: markdown of the editor as it opened, to tell a real edit from
+  // a round trip that only reformats.
+  const richBase = useRef('');
   const raw = session.read(url, row)[field];
   const value = raw == null ? '' : String(raw);
 
@@ -63,7 +75,9 @@ export default function EditableText({ url, fields, row, field, multiline, class
     session.setField(url, fields, row, field, next);
   };
 
-  const start = () => {
+  const start = (el: HTMLElement, point?: { x: number; y: number }) => {
+    setWidth(el.getBoundingClientRect().width);
+    if (rich) setRichStart({ html: value ? el.innerHTML : '', point });
     done.current = false;
     setOpen(true);
   };
@@ -103,6 +117,48 @@ export default function EditableText({ url, fields, row, field, multiline, class
     );
   }
 
+  if (open && rich) {
+    const init = (el: HTMLElement | null) => {
+      if (!el || el.dataset.ready) return;
+      el.dataset.ready = '1';
+      el.innerHTML = richStart?.html ?? '';
+      richBase.current = htmlToMarkdown(el);
+      el.focus();
+      placeCaret(el, richStart?.point);
+    };
+    const finish = (el: HTMLElement) => {
+      const next = htmlToMarkdown(el);
+      commit(next === richBase.current ? value : next);
+    };
+    return (
+      <span
+        // Its own element: React must not reuse this hand-edited DOM for the
+        // text shown afterwards.
+        key="rich-editor"
+        ref={init}
+        contentEditable
+        suppressContentEditableWarning
+        role="textbox"
+        aria-multiline
+        aria-label={def?.label ?? field}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            done.current = true;
+            setOpen(false);
+          } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) finish(e.currentTarget);
+        }}
+        // Pasted text comes in plain, so no outside markup gets in.
+        onPaste={(e) => {
+          e.preventDefault();
+          document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+        }}
+        onBlur={(e) => finish(e.currentTarget)}
+        className={cn(spanClass, 'outline-primary hover:bg-transparent focus:outline-solid')}
+      />
+    );
+  }
+
   if (open) {
     const props = {
       autoFocus: true,
@@ -119,6 +175,7 @@ export default function EditableText({ url, fields, row, field, multiline, class
         {...props}
         ref={fitHeight}
         rows={1}
+        style={{ width }}
         onInput={(e) => fitHeight(e.currentTarget)}
         className={cn(TEXTAREA_CLASS, className)}
       />
@@ -132,9 +189,9 @@ export default function EditableText({ url, fields, row, field, multiline, class
       title={def?.label}
       onClick={(e) => {
         stop(e);
-        start();
+        start(e.currentTarget, { x: e.clientX, y: e.clientY });
       }}
-      onKeyDown={(e) => e.key === 'Enter' && start()}
+      onKeyDown={(e) => e.key === 'Enter' && start(e.currentTarget)}
       className={spanClass}
     >
       {value ? (children ?? value) : def?.label}
