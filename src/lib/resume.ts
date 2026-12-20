@@ -1,6 +1,7 @@
 import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import type { Locale } from '@/config/types';
-import { supabase, supabaseAdmin } from '@/lib/supabase';
+import { PUBLIC_DATA_TAG, supabase, supabaseAdmin } from '@/lib/supabase';
 import { RESUME_SECTIONS, type ResumeSection } from '@/lib/resume-sections';
 
 type Localized<K extends string> = { [P in `${K}_${Locale}`]: string };
@@ -40,8 +41,9 @@ async function list<T>(section: ResumeSection, order: string[] = ['sort_order', 
   return (data ?? []) as T[];
 }
 
-// Everything the About page shows (non-deleted rows only), deduped per request.
-export const getResume = cache(async () => {
+// Everything the About page shows (non-deleted rows only). Cached across
+// requests until an admin write; deduped per request.
+export const getResume = cache(unstable_cache(async () => {
   const [profileRes, work, points, education, social, skills] = await Promise.all([
     supabase.from('resume_profile').select('*').eq('id', 1).single(),
     list<ResumeWork>('work'),
@@ -60,7 +62,7 @@ export const getResume = cache(async () => {
     social,
     skills,
   };
-});
+}, ['resume'], { tags: [PUBLIC_DATA_TAG] }));
 
 export type ResumeTrash = Record<ResumeSection, ({ id: number } & Record<string, unknown>)[]>;
 

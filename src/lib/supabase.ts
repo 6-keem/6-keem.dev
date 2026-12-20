@@ -21,6 +21,10 @@ export const supabase: SupabaseClient = new Proxy({} as SupabaseClient, {
   },
 });
 
+// Cache tag for the public data read through `supabase` (resume, projects,
+// gallery). Admin writes invalidate it; see invalidatePublicData().
+export const PUBLIC_DATA_TAG = 'public-data';
+
 export const supabaseAdmin = () => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const serviceKey = process.env.SUPABASE_SECRET_KEY!;

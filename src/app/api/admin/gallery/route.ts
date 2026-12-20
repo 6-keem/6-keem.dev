@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { dbError, readFields, requireAdmin } from '@/lib/admin-api';
+import { dbError, invalidatePublicData, readFields, requireAdmin } from '@/lib/admin-api';
 import { supabaseAdmin } from '@/lib/supabase';
 import { GALLERY_FIELDS, GALLERY_TABLE, toGalleryRow } from '@/lib/gallery';
 
@@ -15,5 +15,6 @@ export async function POST(req: Request) {
   const { data, error } = await supabaseAdmin().from(GALLERY_TABLE).insert(row).select('id').single();
   if (error) return dbError(error);
 
+  invalidatePublicData();
   return NextResponse.json({ ok: true, data }, { status: 201 });
 }

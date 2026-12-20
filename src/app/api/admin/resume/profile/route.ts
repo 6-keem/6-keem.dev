@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { dbError, readFields, requireAdmin } from '@/lib/admin-api';
+import { dbError, invalidatePublicData, readFields, requireAdmin } from '@/lib/admin-api';
 import { supabaseAdmin } from '@/lib/supabase';
 import { PROFILE_FIELDS } from '@/lib/resume-sections';
 
@@ -16,5 +16,6 @@ export async function PATCH(req: Request) {
     .eq('id', 1);
   if (error) return dbError(error);
 
+  invalidatePublicData();
   return NextResponse.json({ ok: true });
 }
