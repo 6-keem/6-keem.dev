@@ -14,7 +14,9 @@ function clientIp(req: NextRequest): string | null {
 }
 
 function hashIp(ip: string): string | null {
-  const salt = process.env.VIEW_IP_SALT;
+  // Without a salt the per-IP dedup silently turns off and views can be
+  // inflated by dropping the cookie, so fall back to AUTH_SECRET.
+  const salt = process.env.VIEW_IP_SALT || process.env.AUTH_SECRET;
   if (!salt) return null;
   return createHash('sha256').update(`${salt}:${ip}`).digest('hex');
 }
@@ -46,7 +48,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     p_window_hours: IP_WINDOW_HOURS,
   });
   if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    console.error(error);
+    return NextResponse.json({ ok: false, error: 'failed to record view' }, { status: 500 });
   }
 
   // Always set the cookie — even when the DB skipped (data === false) — so
