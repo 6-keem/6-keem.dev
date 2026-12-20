@@ -93,6 +93,7 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
       try {
         const form = new FormData();
         form.append('file', file);
+        form.append('folder', 'gallery');
         const res = await fetch('/api/uploads/images', { method: 'POST', body: form });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {

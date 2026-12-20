@@ -36,7 +36,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'file too large' }, { status: 400 });
     }
 
-    const path = `${new Date().toISOString().slice(0, 10)}/${randomUUID()}.${ext}`;
+    // Gallery uploads go under gallery/ so the gallery's cancel route can only
+    // ever delete gallery files.
+    const folder = form.get('folder') === 'gallery' ? 'gallery/' : '';
+    const path = `${folder}${new Date().toISOString().slice(0, 10)}/${randomUUID()}.${ext}`;
 
     const supabase = supabaseAdmin();
     const arrayBuffer = await file.arrayBuffer();

@@ -4,8 +4,8 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { GALLERY_TABLE } from '@/lib/gallery';
 
 const BUCKET = process.env.SUPABASE_BUCKET!;
-// Paths made by POST /api/uploads/images.
-const UPLOAD_PATH = /^\d{4}-\d{2}-\d{2}\/[0-9a-f-]{36}\.(png|jpg|gif|webp|avif)$/;
+// Paths made by POST /api/uploads/images with folder=gallery.
+const UPLOAD_PATH = /^gallery\/\d{4}-\d{2}-\d{2}\/[0-9a-f-]{36}\.(png|jpg|gif|webp|avif)$/;
 
 // Removes a file uploaded for a new gallery photo that was cancelled before
 // it was saved. A file any gallery row points at (deleted rows included) is kept.
