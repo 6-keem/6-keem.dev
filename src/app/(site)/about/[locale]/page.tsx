@@ -5,7 +5,7 @@ import { getProjectRows, getProjectTrash, PROJECT_FIELDS } from '@/lib/project';
 import { toProject } from '@/lib/project-view';
 import { DATAS, type Locale } from '@/config/types';
 import CopyLinkButton from '@/components/common/CopyLinkButton';
-import { GlobeIcon, MailIcon } from 'lucide-react';
+import { MailIcon } from 'lucide-react';
 import * as D from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Section } from '@/components/ui/section';
@@ -22,6 +22,7 @@ import EditableText from '@/components/admin/EditableText';
 import { ItemTools, SectionTools } from '@/components/admin/item-tools';
 import {
   EducationList,
+  LINK_PILL,
   ProfileAvatar,
   PROFILE_URL,
   ProfileSummary,
@@ -91,30 +92,39 @@ export default async function AboutPage({ params }: { params: Props }) {
     <EditSessionProvider isAdmin={isAdmin}>
       <main className="container relative mx-auto scroll-my-12 overflow-auto p-6 sm:p-9 md:p-16 print:p-12 print:pt-0">
         <Section className="mx-auto w-full max-w-4xl space-y-16 print:space-y-4">
-          <div className="flex flex-col-reverse items-center justify-between gap-4 sm:flex-row">
-            <div className="flex-1 space-y-1.5 text-center sm:text-start">
-              <h1 className="mb-4 text-3xl lg:text-5xl font-bold">{profileText('about')}</h1>
-              <p className="max-w-md text-lg lg:text-2xl text-pretty text-muted-foreground print:text-[12px]">
+          {/* One centred column: photo, title, "name · location", then the links as named pills. */}
+          <div className="flex flex-col items-center gap-5 text-center">
+            <ProfileAvatar profile={profile} locale={locale} />
+            <div className="w-full">
+              <h1 className="mb-2.5 text-4xl font-bold">
+                {profileText('about')}
+                <ItemTools
+                  url={PROFILE_URL}
+                  row={profile}
+                  fields={PROFILE_FIELDS}
+                  title="기본 정보"
+                  locale={locale}
+                  removable={false}
+                  className="ml-2"
+                />
+              </h1>
+              <p className="text-[15px] leading-6 text-pretty text-muted-foreground print:text-[12px]">
                 {profileText('name')}
-              </p>
-              <p className="max-w-md items-center text-pretty text-sm text-muted-foreground">
-                <a
-                  className="inline-flex text-sm lg:text-md items-center gap-x-1.5 align-baseline leading-none hover:underline"
-                  href={loc(profile, 'location', locale)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <GlobeIcon className="size-3" />
+                <span aria-hidden className="mx-2.5">
+                  ·
+                </span>
+                <a className="hover:underline" href={loc(profile, 'location', locale)} target="_blank" rel="noreferrer">
                   {profileText('location')}
                 </a>
               </p>
-              <div className="flex justify-center items-center gap-1.5 pt-1 m-0 text-sm text-muted-foreground sm:justify-start print:hidden">
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-4 print:hidden">
                 <SocialLinks rows={resume.social} locale={locale} />
                 {profile.email && (
                   <D.Dialog>
-                    <D.DialogTrigger>
-                      <Button className="size-8 shadow-none p-2 bg-transparent" variant="outline" size="icon" asChild>
+                    <D.DialogTrigger asChild>
+                      <Button variant="outline" className={LINK_PILL}>
                         <MailIcon className="size-4" />
+                        {locale === 'ko' ? '이메일' : 'Email'}
                       </Button>
                     </D.DialogTrigger>
                     <D.DialogContent className="max-w-[300px]">
@@ -134,9 +144,19 @@ export default async function AboutPage({ params }: { params: Props }) {
                     </D.DialogContent>
                   </D.Dialog>
                 )}
-                <ItemTools url={PROFILE_URL} row={profile} fields={PROFILE_FIELDS} title="기본 정보" locale={locale} removable={false} />
+                {trash && (
+                  // Inside the link row: the add and trash buttons line up with the 36px pills.
+                  <SectionTools
+                    title="링크"
+                    endpoint="/api/admin/resume/social"
+                    fields={RESUME_SECTIONS.social.fields}
+                    labelKey={RESUME_SECTIONS.social.labelKey}
+                    trash={trash.social}
+                    initial={{ sort_order: resume.social.length }}
+                    className="contents [&>button]:h-9 [&>button]:px-3.5"
+                  />
+                )}
               </div>
-              {sectionTools('social', '소셜 링크', { sort_order: resume.social.length })}
               <div className="hidden flex-col gap-x-1 text-sm text-muted-foreground print:flex print:text-[12px]">
                 {profile.email && (
                   <a href={`mailto:${profile.email}`}>
@@ -145,8 +165,6 @@ export default async function AboutPage({ params }: { params: Props }) {
                 )}
               </div>
             </div>
-
-            <ProfileAvatar profile={profile} locale={locale} />
           </div>
           <Section>
             <div className="flex mx-auto">

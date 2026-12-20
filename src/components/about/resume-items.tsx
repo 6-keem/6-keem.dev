@@ -79,20 +79,31 @@ export function ProfileAvatar({ profile, locale }: { profile: ResumeProfile; loc
   );
 }
 
+// A profile link as a pill with its name (also used for the e-mail button).
+export const LINK_PILL = 'h-9 rounded-full bg-transparent px-4 font-semibold shadow-none';
+
 export function SocialLinks({ rows, locale }: { rows: ResumeSocial[]; locale: Locale }) {
+  const session = useEditSession();
   const { fields } = RESUME_SECTIONS.social;
   const items = useItems(`${RESUME_URL}/social`, rows, bySortOrder);
   return items.map((item) => {
     const Icon = SOCIAL_ICONS[str(item.value.icon) as keyof typeof SOCIAL_ICONS] ?? Link2;
+    const name = str(item.value.name);
+    const link = (className: string, variant: 'outline' | 'ghost') => (
+      <Button className={className} variant={variant} asChild>
+        <a href={str(item.value.url)} target="_blank" rel="noreferrer">
+          <Icon />
+          {name}
+        </a>
+      </Button>
+    );
+    if (!session.chrome) return <Fragment key={item.url}>{link(LINK_PILL, 'outline')}</Fragment>;
+    // Edit mode: the item's edit and delete buttons sit inside the same pill.
     return (
-      <Fragment key={item.url}>
-        <Button className={cn('size-8 shadow-none bg-transparent', removedClass(item))} variant="outline" size="icon" asChild>
-          <a href={str(item.value.url)} target="_blank" rel="noreferrer">
-            <Icon className="size-4" />
-          </a>
-        </Button>
-        <ItemTools url={item.url} row={item.row} fields={fields} title={str(item.value.name) || '소셜 링크'} locale={locale} />
-      </Fragment>
+      <span key={item.url} className={cn('inline-flex items-center gap-1 rounded-full border p-[3px]', removedClass(item))}>
+        {link('h-7 rounded-full px-2 font-semibold', 'ghost')}
+        <ItemTools url={item.url} row={item.row} fields={fields} title={name || '링크'} locale={locale} />
+      </span>
     );
   });
 }

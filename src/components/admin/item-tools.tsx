@@ -134,12 +134,13 @@ type SectionToolsProps = {
   labelKey: string;
   trash: ({ id: number } & Row)[];
   initial?: Row;
+  className?: string;
 };
 
 // Edit-mode buttons of a list: add an item (staged) and the trash, where
 // deleted items are restored right away. The trash button shows only when the
 // trash has items.
-export function SectionTools({ title, endpoint, fields, labelKey, trash, initial }: SectionToolsProps) {
+export function SectionTools({ title, endpoint, fields, labelKey, trash, initial, className }: SectionToolsProps) {
   const session = useEditSession();
   const router = useRouter();
   const [trashOpen, setTrashOpen] = useState(false);
@@ -156,7 +157,7 @@ export function SectionTools({ title, endpoint, fields, labelKey, trash, initial
   };
 
   return (
-    <div className="mt-2 flex flex-wrap gap-2 print:hidden">
+    <div className={cn('mt-2 flex flex-wrap gap-2 print:hidden', className)}>
       <AddItemSheet
         endpoint={endpoint}
         fields={fields}
