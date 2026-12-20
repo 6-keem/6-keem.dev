@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import ArticleList from '@/components/post_list/blog/ArticleList';
 import TrackHeader from '@/components/post_list/blog/TrackHeader';
 import { baseDomain, blogName, blogThumbnailURL } from '@/config/const';
+import { photoUrl } from '@/lib/gallery';
 import { getTrackDetail, getTrackPosts } from '@/lib/supabase-function';
 
 type Props = Promise<{ id: string }>;
@@ -44,7 +45,7 @@ const TrackPage = async ({ params }: { params: Props }) => {
       <TrackHeader
         trackName={detail.trackName}
         description={detail.description}
-        thumbnailUrl={detail.thumbnailUrl ?? '/gallery/japan/2023-7/himeji.jpg'}
+        thumbnailUrl={detail.thumbnailUrl ?? photoUrl('gallery/japan/2023-7/himeji.jpg')}
         postCount={posts.length}
       />
 
