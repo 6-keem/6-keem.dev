@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 export const useHeadingsObserver = (query: string, dependency: any[]) => {
-  const observer = useRef<IntersectionObserver>();
+  const observer = useRef<IntersectionObserver>(undefined);
   const [activeIdList, setActiveIdList] = useState<string[]>([]);
   const [tempId, setTempId] = useState('');
 
