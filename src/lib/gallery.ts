@@ -20,7 +20,7 @@ export type GalleryPhotoRow = {
 // comes from the upload and is never edited: changing it breaks the link to the file.
 export const GALLERY_FIELDS: FieldDef[] = [
   { name: 'storage_path', label: '스토리지 경로 (버킷 내)', required: true, readOnly: true },
-  { name: 'taken_on', label: '날짜 (YYYY-MM-DD)', required: true },
+  { name: 'taken_on', label: '날짜 (YYYY-MM-DD)', required: true, kind: 'date' },
   { name: 'title', label: '제목' },
   { name: 'description', label: '설명', kind: 'textarea' },
   { name: 'location', label: '위치' },

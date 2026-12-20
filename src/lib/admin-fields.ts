@@ -13,7 +13,7 @@ export interface FieldDef {
   // Stored as <name>_ko, <name>_en, <name>_jp; every language is required.
   localized?: boolean;
   required?: boolean;
-  kind?: 'text' | 'textarea' | 'number';
+  kind?: 'text' | 'textarea' | 'number' | 'date';
   rows?: number; // textarea height, default 5
   options?: { value: string; label: string }[];
   // Set once when the item is created (e.g. an uploaded file's path): forms
@@ -22,6 +22,10 @@ export interface FieldDef {
 }
 
 export type FieldValue = string | number | null;
+
+// True for a real calendar date written as YYYY-MM-DD.
+export const isIsoDate = (s: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
 
 export const localizedKey = (name: string, locale: Locale) => `${name}_${locale}`;
 
