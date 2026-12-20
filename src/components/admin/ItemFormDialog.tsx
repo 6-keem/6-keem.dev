@@ -55,7 +55,7 @@ export default function ItemFormDialog({ title, fields, initial, url, method, op
       );
     }
     if (f.kind === 'textarea') {
-      return <textarea id={key} rows={5} className={inputClass} value={values[key]} onChange={(e) => set(key, e.target.value)} />;
+      return <textarea id={key} rows={f.rows ?? 5} className={inputClass} value={values[key]} onChange={(e) => set(key, e.target.value)} />;
     }
     return <Input id={key} type={f.kind === 'number' ? 'number' : 'text'} value={values[key]} onChange={(e) => set(key, e.target.value)} />;
   };

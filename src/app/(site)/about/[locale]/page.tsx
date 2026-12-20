@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getCareerProjectList, getSortedProjectList } from '@/lib/project';
+import { getProjectRows, getProjectTrash, PROJECT_FIELDS, toProject } from '@/lib/project';
 import { DATAS, type Locale } from '@/config/types';
 import LanguageSelector from '@/components/about/language-selector';
 import ProjectList from '@/components/about/project-list';
@@ -45,7 +45,12 @@ export default async function AboutPage({ params }: { params: Props }) {
   if (!Object.hasOwn(DATAS, locale)) notFound();
 
   const isAdmin = await checkPermission();
-  const [resume, trash] = await Promise.all([getResume(), isAdmin ? getResumeTrash() : null]);
+  const [resume, trash, projectRows, projectTrash] = await Promise.all([
+    getResume(),
+    isAdmin ? getResumeTrash() : null,
+    getProjectRows(),
+    isAdmin ? getProjectTrash() : null,
+  ]);
   const { profile } = resume;
 
   // The work-point form picks its parent work from the current list.
@@ -61,9 +66,7 @@ export default async function AboutPage({ params }: { params: Props }) {
     else skillLines.push([skill]);
   }
 
-  // Async data fetching directly inside the component
-  const projectList = await getSortedProjectList(locale);
-  const careerProjectList = await getCareerProjectList(locale);
+  const projectList = projectRows.map((row) => toProject(row, locale));
 
   return (
     <main className="container relative mx-auto scroll-my-12 overflow-auto p-6 sm:p-9 md:p-16 print:p-12 print:pt-0">
@@ -214,7 +217,7 @@ export default async function AboutPage({ params }: { params: Props }) {
                             </li>
                           );
                         } else {
-                          const project = careerProjectList.find((p) => p.slug === point.project_slug);
+                          const project = projectList.find((p) => p.slug === point.project_slug);
                           if (!project)
                             return (
                               <li key={point.id} className="ml-5 text-muted-foreground">
@@ -348,6 +351,16 @@ export default async function AboutPage({ params }: { params: Props }) {
             </Badge>
           </div>
           <ProjectList list={projectList} />
+          {projectTrash && (
+            <AdminItemList
+              title="프로젝트"
+              endpoint="/api/admin/projects"
+              fields={PROJECT_FIELDS}
+              labelKey="title_ko"
+              items={projectRows}
+              trash={projectTrash}
+            />
+          )}
         </Section>
       </Section>
     </main>

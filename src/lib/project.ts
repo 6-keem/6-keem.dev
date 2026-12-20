@@ -1,99 +1,80 @@
-import { Locale, Project, ProjectMatter } from "@/config/types";
-import { format } from "date-fns";
-import fs from "fs";
-import { sync } from "glob";
-import matter from "gray-matter";
-import path from "path";
+import { cache } from 'react';
+import { format } from 'date-fns';
+import type { Locale, Project } from '@/config/types';
+import type { FieldDef } from '@/lib/admin-fields';
+import { supabase, supabaseAdmin } from '@/lib/supabase';
+import { loc } from '@/lib/resume';
 
-const BASE_PATH = "/src/projects";
-const CAREER_PATH = `${BASE_PATH}/career`;
-const SECTION_PATH = `${BASE_PATH}/section`;
+type Localized<K extends string> = { [P in `${K}_${Locale}`]: string };
 
-const PROJECT_SECTION_PATH = path.join(process.cwd(), SECTION_PATH);
-const PROJECT_CAREER_PATH = path.join(process.cwd(), CAREER_PATH);
+export type ProjectRow = Localized<'title' | 'description' | 'tags' | 'body'> & {
+  id: number;
+  slug: string;
+  link: string | null;
+  start_month: string;
+  end_month: string | null;
+};
+
+// Fields the admin edits (used by /api/admin/projects and the edit form).
+export const PROJECT_FIELDS: FieldDef[] = [
+  { name: 'slug', label: 'slug (경력 세부 항목에서 연결할 때 사용)', required: true },
+  { name: 'title', label: '제목', localized: true },
+  { name: 'description', label: '설명', localized: true },
+  { name: 'tags', label: '태그 (쉼표로 구분)', localized: true },
+  { name: 'link', label: '링크' },
+  { name: 'start_month', label: '시작 (YYYY-MM)', required: true },
+  { name: 'end_month', label: '종료 (YYYY-MM, 비우면 현재)' },
+  { name: 'body', label: '본문 (MDX)', localized: true, kind: 'textarea', rows: 16 },
+];
+
 const monthFormat = {
-    en: "MMMM, yyyy",
-    ko: "yyyy년 M월",
-    jp: "yyyy年 M月",
+  en: 'MMMM, yyyy',
+  ko: 'yyyy년 M월',
+  jp: 'yyyy年 M月',
 };
 
 const presentLang = {
-    en: "present",
-    ko: "현재",
-    jp: "現在",
+  en: 'present',
+  ko: '현재',
+  jp: '現在',
 };
 
-// 모든 MDX 파일 조회
-const getProjectSectionPaths = (locale?: string) => {
-    const filename = locale || "*";
-    const projectPaths: string[] = sync(
-        `${PROJECT_SECTION_PATH}/**/${filename}.mdx`
-    );
-    return projectPaths;
-};
+// Non-deleted projects, newest first, deduped per request.
+export const getProjectRows = cache(async (): Promise<ProjectRow[]> => {
+  const { data, error } = await supabase
+    .from('project')
+    .select('*')
+    .is('deleted_at', null)
+    .order('start_month', { ascending: false })
+    .order('id', { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as ProjectRow[];
+});
 
-// MDX detail
-const parseProject = async (postPath: string, locale: Locale) => {
-    const file = fs.readFileSync(postPath, "utf8");
-    const { slug } = getProjectInfoFromPath(postPath);
-    const { data, content } = matter(file);
-    const grayMatter = data as ProjectMatter;
-    const startMonthString = format(grayMatter.startMonth, monthFormat[locale]);
-    const endMonthString = grayMatter.endMonth
-        ? format(grayMatter.endMonth, monthFormat[locale])
-        : presentLang[locale];
+// Soft-deleted projects for the admin trash. Uses the secret key: RLS hides
+// deleted rows from the public client.
+export async function getProjectTrash(): Promise<ProjectRow[]> {
+  const { data, error } = await supabaseAdmin()
+    .from('project')
+    .select('*')
+    .not('deleted_at', 'is', null)
+    .order('deleted_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as ProjectRow[];
+}
 
-    return { ...grayMatter, content, startMonthString, endMonthString, slug };
-};
-
-// project를 날짜 최신순으로 정렬
-const sortProjectList = (projectList: Project[]) => {
-    return projectList.sort((a, b) => (a.startMonth > b.startMonth ? -1 : 1));
-};
-
-// MDX의 개요 파싱
-const getProjectInfoFromPath = (postPath: string) => {
-    const path = postPath
-        .slice(postPath.indexOf(BASE_PATH))
-        .replace(`${BASE_PATH}/`, "")
-        .replace(".mdx", "");
-
-    const splitted = path.split("/");
-    const slug = splitted.slice(1, -1).join("/");
-
-    return {
-        category: splitted[0],
-        slug,
-        locale: splitted[splitted.length - 1],
-    };
-};
-
-// 모든 프로젝트 목록 조회. 이력서 하단에서 사용
-const getProjectList = async (locale: Locale): Promise<Project[]> => {
-    const projectPaths = getProjectSectionPaths(locale);
-    const projectList = await Promise.all(
-        projectPaths.map((postPath) => parseProject(postPath, locale))
-    );
-    return projectList;
-};
-
-export const getSortedProjectList = async (locale: Locale) => {
-    const projectList = await getProjectList(locale);
-    return sortProjectList(projectList);
-};
-
-const getProjectCareerPaths = (locale: Locale) => {
-    const filename = locale || "*";
-    const projectPaths: string[] = sync(
-        `${PROJECT_CAREER_PATH}/**/${filename}.mdx`
-    );
-    return projectPaths;
-};
-
-export const getCareerProjectList = async (locale: Locale) => {
-    const projectPaths = getProjectCareerPaths(locale);
-    const projectList = await Promise.all(
-        projectPaths.map((postPath) => parseProject(postPath, locale))
-    );
-    return projectList;
-};
+// The shape the project card and dialog render for one locale.
+export function toProject(row: ProjectRow, locale: Locale): Project {
+  return {
+    slug: row.slug,
+    title: loc(row, 'title', locale),
+    desc: loc(row, 'description', locale),
+    tags: loc(row, 'tags', locale),
+    content: loc(row, 'body', locale),
+    link: row.link ?? undefined,
+    startMonth: row.start_month,
+    endMonth: row.end_month ?? '',
+    startMonthString: format(row.start_month, monthFormat[locale]),
+    endMonthString: row.end_month ? format(row.end_month, monthFormat[locale]) : presentLang[locale],
+  };
+}
