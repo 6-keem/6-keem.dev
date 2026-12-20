@@ -64,16 +64,10 @@ export const DATAS = {
 
 export type Locale = keyof typeof DATAS;
 
-export interface PhotoMatter {
+export interface Photo {
+  id: number;
   title: string;
-  date: Date;
-  dateString: string;
   thumbnail: string;
-  desc: string;
   tags: string[];
   location: string;
-}
-
-export interface Photo extends PhotoMatter {
-  uniqueKey: string;
 }

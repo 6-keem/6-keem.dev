@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import GalleryContent from "./GalleryContent";
 import GalleryHeader from "./GalleryHeader";
 import { Photo } from "@/config/types";
@@ -17,7 +17,7 @@ const shuffleArray = (array: Photo[], location?: Location) => {
         .map(({ item }) => item);
 };
 
-export const Gallery = ({ photoList }: { photoList: Photo[] }) => {
+export const Gallery = ({ photoList, admin }: { photoList: Photo[]; admin?: ReactNode }) => {
     const [currentLocation, setCurrentLocation] =
         useState<Location>("Universal");
     const [selectedPhotoList, setSelectedPhotoList] = useState<Photo[]>(
@@ -39,6 +39,7 @@ export const Gallery = ({ photoList }: { photoList: Photo[] }) => {
     return (
         <section className="mx-auto mt-12 w-full px-2 sm:px-4 md:px-8 lg:px-12 xl:px-16">
             <GalleryHeader location={currentLocation} />
+            {admin}
             <GalleryContent photoList={selectedPhotoList} />
         </section>
     );
