@@ -1,64 +1,76 @@
-import { Photo, PhotoMatter } from "@/config/types";
-import { sync } from "glob";
-import fs from "fs";
-import matter from "gray-matter";
-import dayjs from "dayjs";
-import { baseDomain } from "@/config/const";
+import type { Photo } from '@/config/types';
+import type { FieldDef, FieldValue } from '@/lib/admin-fields';
+import { supabase, supabaseAdmin } from '@/lib/supabase';
 
-const GALLERY_PATH = "src/gallery";
-const PHOTO_PATH = "gallery";
-const EUROPE_PATH = "europe";
-const JAPAN_PATH = "japan";
-const UNIVERSAL = [EUROPE_PATH, JAPAN_PATH];
+export const GALLERY_TABLE = 'gallery_photo';
 
-export const getPhotoPath = (category?: string) => {
-    const folder = category || "**";
-    const photoPaths: string[] = sync(`${GALLERY_PATH}/**/**/*.mdx`);
-    return photoPaths;
+export type GalleryPhotoRow = {
+  id: number;
+  storage_path: string;
+  title: string | null;
+  description: string | null;
+  location: string | null;
+  tags: string[];
+  taken_on: string;
+  deleted_at: string | null;
 };
 
-const parsePhoto = async (photoPath: string): Promise<Photo> => {
-    const photoDetail = await parsePhotoDetail(photoPath);
-    return { ...photoDetail };
-};
+// Editable fields. tags is entered as a comma-separated list.
+export const GALLERY_FIELDS: FieldDef[] = [
+  { name: 'storage_path', label: '스토리지 경로 (버킷 내)', required: true },
+  { name: 'taken_on', label: '날짜 (YYYY-MM-DD)', required: true },
+  { name: 'title', label: '제목' },
+  { name: 'description', label: '설명', kind: 'textarea' },
+  { name: 'location', label: '위치' },
+  { name: 'tags', label: '태그 (쉼표로 구분)' },
+];
 
-const parsePhotoDetail = async (photoPath: string) => {
-    const file = fs.readFileSync(photoPath, "utf8");
-    const { data } = matter(file);
-    const grayMatter = data as PhotoMatter;
-    const uniqueKey = `${photoPath}-${grayMatter.date}`;
-    const dateString = dayjs(grayMatter.date)
-        .locale("ko")
-        .format("YYYY년 MM월 DD일");
+// Turns validated form values into a row, or returns null if the date is invalid.
+export function toGalleryRow(values: Record<string, FieldValue>) {
+  const takenOn = String(values.taken_on);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(takenOn) || Number.isNaN(Date.parse(takenOn))) return null;
+  const tags = String(values.tags ?? '')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  return { ...values, tags };
+}
 
-    if (!grayMatter.thumbnail.includes("gallery")) {
-        let url = PHOTO_PATH;
-        if (photoPath.includes(EUROPE_PATH)) {
-            url += `/${EUROPE_PATH}/`;
-        } else if (photoPath.includes(JAPAN_PATH)) {
-            url += `/${JAPAN_PATH}/`;
-        }
-        grayMatter.thumbnail = url + grayMatter.thumbnail;
-    }
-    return { ...grayMatter, uniqueKey, dateString };
-};
+export const photoUrl = (storagePath: string) =>
+  supabase.storage.from(process.env.SUPABASE_BUCKET!).getPublicUrl(storagePath).data.publicUrl;
 
-const sortPhotoList = (PhotoList: Photo[]) => {
-    return PhotoList.sort((a, b) => (a.date > b.date ? -1 : 1));
-};
+// Non-deleted photos, newest first.
+export async function getPhotoList(): Promise<Photo[]> {
+  const { data, error } = await supabase
+    .from(GALLERY_TABLE)
+    .select('*')
+    .is('deleted_at', null)
+    .order('taken_on', { ascending: false })
+    .order('id', { ascending: false });
+  if (error) throw error;
+  return (data as GalleryPhotoRow[]).map((row) => ({
+    id: row.id,
+    thumbnail: photoUrl(row.storage_path),
+    title: row.title ?? '',
+    tags: row.tags,
+    location: row.location ?? '',
+  }));
+}
 
-// 모든 포스트 목록 조회. 블로그 메인 페이지에서 사용
-export const getPhotoList = async (category?: string): Promise<Photo[]> => {
-    const photoPaths = getPhotoPath(category);
-    const photoList = await Promise.all(
-        photoPaths.map((photoPath) => parsePhoto(photoPath))
-    );
-    return photoList;
-};
-
-export const getSortedPhotoList = async (category?: string) => {
-    const photoList = await getPhotoList(category);
-    return sortPhotoList(photoList);
-};
-
-export const getAllPhotoCount = async () => (await getPhotoList()).length;
+// Rows for the admin editor, deleted ones included. Uses the secret key:
+// RLS hides deleted rows from the public client.
+export async function getGalleryAdminRows() {
+  const { data, error } = await supabaseAdmin()
+    .from(GALLERY_TABLE)
+    .select('*')
+    .order('taken_on', { ascending: false })
+    .order('id', { ascending: false });
+  if (error) throw error;
+  // The form edits tags as one comma-separated string; label is what the list shows.
+  const rows = (data as GalleryPhotoRow[]).map((row) => ({
+    ...row,
+    tags: row.tags.join(', '),
+    label: row.title || row.storage_path,
+  }));
+  return { items: rows.filter((r) => !r.deleted_at), trash: rows.filter((r) => r.deleted_at) };
+}

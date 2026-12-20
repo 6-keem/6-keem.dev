@@ -49,7 +49,7 @@ const GalleryContent = ({ photoList }: { photoList: Photo[] }) => {
             >
                 {photoList.map((photo, index) => (
                     <div
-                        key={photo.uniqueKey || index}
+                        key={photo.id}
                         className={`mb-4 md:mb-4 transition-opacity duration-500 ${
                             visibleItems.includes(index)
                                 ? "opacity-100"

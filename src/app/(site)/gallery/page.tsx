@@ -1,6 +1,8 @@
 import { Gallery } from "@/components/gallery/Gallery";
 import { baseDomain, blogName, blogThumbnailURL } from "@/config/const";
-import { getPhotoList } from "@/lib/gallery";
+import GalleryAdmin from "@/components/gallery/GalleryAdmin";
+import { checkPermission } from "@/lib/auth";
+import { GALLERY_FIELDS, getGalleryAdminRows, getPhotoList } from "@/lib/gallery";
 import { Metadata } from "next";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,6 +25,23 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function GalleryPage() {
-    const photoList = await getPhotoList();
-    return <Gallery photoList={photoList} />;
+    const isAdmin = await checkPermission();
+    const [photoList, adminRows] = await Promise.all([
+        getPhotoList(),
+        isAdmin ? getGalleryAdminRows() : null,
+    ]);
+    return (
+        <Gallery
+            photoList={photoList}
+            admin={
+                adminRows && (
+                    <GalleryAdmin
+                        fields={GALLERY_FIELDS}
+                        items={adminRows.items}
+                        trash={adminRows.trash}
+                    />
+                )
+            }
+        />
+    );
 }
