@@ -14,6 +14,7 @@ export interface FieldDef {
   localized?: boolean;
   required?: boolean;
   kind?: 'text' | 'textarea' | 'number';
+  rows?: number; // textarea height, default 5
   options?: { value: string; label: string }[];
 }
 
