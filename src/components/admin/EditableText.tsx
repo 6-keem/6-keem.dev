@@ -6,9 +6,14 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { LOCALES, isIsoDate, localizedKey, type FieldDef } from '@/lib/admin-fields';
 import { cn } from '@/lib/utils';
+import DateEditor from './DateEditor';
 import { useEditSession } from './edit-session';
 
 const INPUT_CLASS = 'text-base font-normal text-foreground';
+// The inline textarea looks like the outlined text it replaces, so opening it
+// does not move anything.
+const TEXTAREA_CLASS =
+  'min-h-0 resize-none overflow-hidden rounded-sm border-0 bg-transparent p-0 shadow-none font-[inherit] text-[length:inherit] leading-[inherit] text-inherit md:text-[length:inherit] outline-solid outline-1 outline-offset-2 outline-primary focus-visible:outline-solid focus-visible:ring-0';
 
 type Props = {
   // Item URL the row is saved to (PATCH).
@@ -76,6 +81,28 @@ export default function EditableText({ url, fields, row, field, multiline, class
     } else if (e.key === 'Enter' && (!multiline || e.metaKey || e.ctrlKey)) commit(e.currentTarget.value, e.currentTarget.validity.badInput);
   };
 
+  const spanClass = cn(
+    'cursor-text rounded-sm outline outline-1 outline-offset-2 transition-colors hover:bg-primary/5',
+    changed ? 'outline-amber-500' : 'outline-primary/30 hover:outline-primary',
+    !value && 'inline-block min-w-16 italic text-muted-foreground',
+    className
+  );
+
+  if (open && date) {
+    return (
+      <DateEditor
+        value={value}
+        label={def?.label ?? field}
+        className={spanClass}
+        onDone={(next) => {
+          if (next !== null) return commit(next);
+          done.current = true;
+          setOpen(false);
+        }}
+      />
+    );
+  }
+
   if (open) {
     const props = {
       autoFocus: true,
@@ -86,7 +113,6 @@ export default function EditableText({ url, fields, row, field, multiline, class
       onBlur: (e: { currentTarget: HTMLInputElement | HTMLTextAreaElement }) => commit(e.currentTarget.value, e.currentTarget.validity.badInput),
       className: INPUT_CLASS,
     };
-    if (date) return <Input type="date" {...props} className={cn(INPUT_CLASS, 'dark:[color-scheme:dark]')} />;
     if (!multiline) return <Input {...props} />;
     return (
       <Textarea
@@ -94,7 +120,7 @@ export default function EditableText({ url, fields, row, field, multiline, class
         ref={fitHeight}
         rows={1}
         onInput={(e) => fitHeight(e.currentTarget)}
-        className={cn(INPUT_CLASS, 'resize-none overflow-hidden', className)}
+        className={cn(TEXTAREA_CLASS, className)}
       />
     );
   }
@@ -109,12 +135,7 @@ export default function EditableText({ url, fields, row, field, multiline, class
         start();
       }}
       onKeyDown={(e) => e.key === 'Enter' && start()}
-      className={cn(
-        'cursor-text rounded-sm outline outline-1 outline-offset-2 transition-colors hover:bg-primary/5',
-        changed ? 'outline-amber-500' : 'outline-primary/30 hover:outline-primary',
-        !value && 'inline-block min-w-16 italic text-muted-foreground',
-        className
-      )}
+      className={spanClass}
     >
       {value ? (children ?? value) : def?.label}
     </span>
