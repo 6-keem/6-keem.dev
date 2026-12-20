@@ -1,14 +1,12 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
+import { checkPermission } from '@/lib/auth';
 import { supabaseAdmin } from '@/lib/supabase';
 
 export async function POST(req: Request) {
-  const supabase = supabaseAdmin();
-  const session = await auth();
-  const adminEmail = process.env.ADMIN_EMAIL;
-  if (!adminEmail || session?.user?.email !== adminEmail) {
+  if (!(await checkPermission())) {
     return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
   }
+  const supabase = supabaseAdmin();
 
   try {
     const form = await req.formData();

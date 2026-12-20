@@ -1,27 +1,15 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'crypto';
-import { auth } from '@/lib/auth';
-
-const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!);
+import { checkPermission } from '@/lib/auth';
+import { supabaseAdmin } from '@/lib/supabase';
 
 const BUCKET = process.env.SUPABASE_BUCKET!;
 const MAX_BYTES = 5 * 1024 * 1024;
 
 export async function POST(req: Request) {
   try {
-    const session = await auth();
-
-    if (!session?.user?.email) {
+    if (!(await checkPermission())) {
       return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-    }
-
-    const adminEmail = process.env.ADMIN_EMAIL;
-    if (!adminEmail) {
-      return NextResponse.json({ error: 'server misconfigured' }, { status: 500 });
-    }
-    if (session.user.email !== adminEmail) {
-      return NextResponse.json({ error: 'forbidden' }, { status: 403 });
     }
 
     const form = await req.formData();
@@ -40,6 +28,7 @@ export async function POST(req: Request) {
     const ext = file.name.split('.').pop() || 'png';
     const path = `${new Date().toISOString().slice(0, 10)}/${randomUUID()}.${ext}`;
 
+    const supabase = supabaseAdmin();
     const arrayBuffer = await file.arrayBuffer();
     const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, arrayBuffer, {
       contentType: file.type,

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
+import { checkPermission } from '@/lib/auth';
 import { supabaseAdmin } from '@/lib/supabase';
 
 function unauthorized() {
@@ -11,9 +11,7 @@ function badRequest(message: string) {
 }
 
 export async function GET(_req: Request, context: { params: Promise<{ id: string }> }) {
-  const session = await auth();
-  const adminEmail = process.env.ADMIN_EMAIL;
-  if (!adminEmail || session?.user?.email !== adminEmail) return unauthorized();
+  if (!(await checkPermission())) return unauthorized();
 
   const { id: idRaw } = await context.params;
   const id = Number(idRaw);
@@ -88,9 +86,7 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
 }
 
 export async function DELETE(_req: Request, context: { params: Promise<{ id: string }> }) {
-  const session = await auth();
-  const adminEmail = process.env.ADMIN_EMAIL;
-  if (!adminEmail || session?.user?.email !== adminEmail) return unauthorized();
+  if (!(await checkPermission())) return unauthorized();
 
   const { id: idRaw } = await context.params;
   const id = Number(idRaw);
@@ -114,9 +110,7 @@ export async function DELETE(_req: Request, context: { params: Promise<{ id: str
 }
 
 export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }) {
-  const session = await auth();
-  const adminEmail = process.env.ADMIN_EMAIL;
-  if (!adminEmail || session?.user?.email !== adminEmail) return unauthorized();
+  if (!(await checkPermission())) return unauthorized();
 
   const { id: idRaw } = await context.params;
   const id = Number(idRaw);

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { supabaseAdmin } from '@/lib/supabase';
+import { checkPermission } from '@/lib/auth';
+import { supabase, supabaseAdmin } from '@/lib/supabase';
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -11,11 +11,10 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false, message: 'category and date are required' }, { status: 400 });
   }
 
-  const session = await auth();
-  const adminEmail = process.env.ADMIN_EMAIL;
-  const isAdmin = !!(adminEmail && session?.user?.email === adminEmail);
+  const isAdmin = await checkPermission();
 
-  const sb = supabaseAdmin();
+  // Only the admin needs drafts; everyone else goes through RLS with the public key.
+  const sb = isAdmin ? supabaseAdmin() : supabase;
 
   const { data, error } = await sb.rpc('get_post_detail', {
     filter_category: category,

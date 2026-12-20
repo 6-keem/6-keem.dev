@@ -1,17 +1,15 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { supabaseAdmin } from '@/lib/supabase';
+import { checkPermission } from '@/lib/auth';
+import { supabase, supabaseAdmin } from '@/lib/supabase';
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const category = searchParams.get('category');
 
-  const session = await auth();
-  const adminEmail = process.env.ADMIN_EMAIL;
+  const isAdmin = await checkPermission();
 
-  const isAdmin = !!(adminEmail && session?.user?.email === adminEmail);
-
-  const sb = supabaseAdmin();
+  // Only the admin needs drafts; everyone else goes through RLS with the public key.
+  const sb = isAdmin ? supabaseAdmin() : supabase;
 
   const { data, error } = await sb.rpc('get_posts', {
     filter_category: category ?? null,

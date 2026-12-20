@@ -1,20 +1,13 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
+import { checkPermission } from '@/lib/auth';
 import { supabaseAdmin } from '@/lib/supabase';
 
 function unauthorized() {
   return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 }
 
-async function requireAdmin() {
-  const session = await auth();
-  const adminEmail = process.env.ADMIN_EMAIL;
-  if (!adminEmail || session?.user?.email !== adminEmail) return false;
-  return true;
-}
-
 export async function GET() {
-  if (!(await requireAdmin())) return unauthorized();
+  if (!(await checkPermission())) return unauthorized();
 
   const sb = supabaseAdmin();
   const { data, error } = await sb
@@ -31,7 +24,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  if (!(await requireAdmin())) return unauthorized();
+  if (!(await checkPermission())) return unauthorized();
 
   let body: { name?: string; description?: string | null; thumbnail_url?: string | null };
   try {
