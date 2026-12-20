@@ -87,15 +87,6 @@ export default async function AboutPage({ params }: { params: Props }) {
               </a>
             </p>
             <div className="flex justify-center items-center gap-1.5 pt-1 m-0 text-sm text-muted-foreground sm:justify-start print:hidden">
-              <a
-                href={'https://drive.google.com/file/d/1jj2lbk7f-N4KQj06QOsC_z56jptDXyom/view?usp=drive_link'}
-                target="_blank"
-                className="font-semibold cursor-pointer"
-                rel=""
-              >
-                <span className="bg-blue-700 text-white p-0 w-full px-1 pl-1.5 py-1.5 rounded-l-md">RESUME</span>
-                <span className="bg-amber-300 text-black p-0 w-full px-1 pr-1.5 py-1.5 rounded-r-md">CV</span>
-              </a>
               {resume.social.map((social) => {
                 const Icon = SOCIAL_ICONS[social.icon as keyof typeof SOCIAL_ICONS] ?? Link2;
                 return (
