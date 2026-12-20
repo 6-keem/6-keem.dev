@@ -1,0 +1,42 @@
+'use client';
+
+import { usePathname, useRouter } from 'next/navigation';
+import { Check, Globe } from 'lucide-react';
+import * as M from '@/components/ui/dropdown-menu';
+import { LANGUAGES, NAV_TEXT } from '@/config/nav-text';
+import { useSiteLocale } from '@/hooks/useSiteLocale';
+import { Locale } from '@/config/types';
+
+// A quiet globe + language code button with a menu of language names.
+// On an About page it also switches to that language's page.
+export function LanguageMenu() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { locale, setLocale } = useSiteLocale();
+  const current = LANGUAGES.find((l) => l.locale === locale)!;
+
+  const pick = (next: Locale) => {
+    setLocale(next);
+    if (/^\/about\/\w+/.test(pathname)) router.push(pathname.replace(/^\/about\/\w+/, `/about/${next}`));
+  };
+
+  return (
+    <M.DropdownMenu modal={false}>
+      <M.DropdownMenuTrigger
+        aria-label={`${NAV_TEXT[locale].language}: ${current.name}`}
+        className="inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold tracking-wide text-foreground/80 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-accent print:hidden"
+      >
+        <Globe className="size-4" strokeWidth={2} />
+        {current.code}
+      </M.DropdownMenuTrigger>
+      <M.DropdownMenuContent align="end" className="w-36">
+        {LANGUAGES.map((l) => (
+          <M.DropdownMenuItem key={l.locale} lang={l.code.toLowerCase()} onSelect={() => pick(l.locale)} className="justify-between">
+            <span className={l.locale === locale ? 'font-semibold' : undefined}>{l.name}</span>
+            {l.locale === locale && <Check className="text-foreground" />}
+          </M.DropdownMenuItem>
+        ))}
+      </M.DropdownMenuContent>
+    </M.DropdownMenu>
+  );
+}

@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { ArrowLeft, LogOut } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useSession, signOut } from 'next-auth/react';
+import { NAV_TEXT } from '@/config/nav-text';
+import { useSiteLocale } from '@/hooks/useSiteLocale';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -33,10 +35,12 @@ export default function Sidebar() {
   const { open } = useSidebar();
   const currentPath = usePathname();
   const { data: session, status } = useSession();
+  const { locale } = useSiteLocale();
+  const t = NAV_TEXT[locale];
   const navItems = [
-    { path: '/', label: '블로그' },
-    { path: '/gallery', label: '갤러리' },
-    { path: '/about', label: '프로필' },
+    { path: '/', label: t.blog },
+    { path: '/gallery', label: t.gallery },
+    { path: `/about/${locale}`, label: t.profile },
   ];
 
   return (
@@ -71,7 +75,7 @@ export default function Sidebar() {
                       ${'bg-transparent text-foreground-400'}
                     `}
                 >
-                  <span className="font-semibold">홈</span>
+                  <span className="font-semibold">{t.home}</span>
                 </div>
               </Link>
             </motion.li>
@@ -89,9 +93,9 @@ export default function Sidebar() {
                 <div
                   className={`
                     rounded-md px-4 py-2.5 transition-colors text-sm
-                    ${currentPath === item.path || (item.path === '/about' && currentPath.includes('about')) ? 'bg-secondary text-text-selected' : 'text-text-unselected hover:text-text-selected'}
+                    ${currentPath === item.path || (item.path.startsWith('/about') && currentPath.includes('about')) ? 'bg-secondary text-text-selected' : 'text-text-unselected hover:text-text-selected'}
                     ${
-                      currentPath === item.path || (item.path === '/about' && currentPath.includes('about'))
+                      currentPath === item.path || (item.path.startsWith('/about') && currentPath.includes('about'))
                         ? 'dark:bg-secondary dark:text-text-selected'
                         : 'dark:text-text-unselected dark:hover:text-text-selected'
                     }
@@ -114,7 +118,7 @@ export default function Sidebar() {
             className="group flex w-full items-center gap-2 rounded-md bg-muted/40 px-4 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <LogOut className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-0.5" strokeWidth={2} />
-            <span>로그아웃</span>
+            <span>{t.logout}</span>
           </button>
         </div>
       )}
