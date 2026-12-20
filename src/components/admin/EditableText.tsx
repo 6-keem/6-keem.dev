@@ -1,12 +1,14 @@
 'use client';
 
-import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { LOCALES, localizedKey, type FieldDef } from '@/lib/admin-fields';
 import { cn } from '@/lib/utils';
 import { useEditSession } from './edit-session';
+
+const INPUT_CLASS = 'text-base font-normal text-foreground';
 
 type Props = {
   // Item URL the row is saved to (PATCH).
@@ -17,13 +19,16 @@ type Props = {
   // page only that locale's value is edited inline.
   field: string;
   multiline?: boolean;
+  // Applied to the outlined text and, for multiline, to the textarea too.
   className?: string;
+  // Shown in edit mode in place of the raw value (e.g. rendered markdown).
+  children?: ReactNode;
 };
 
 // Text of one field. In edit mode it is outlined and turns into an input on
 // click; the edit is staged in the edit session, not saved. Visitors (and the
 // preview) get the plain text only.
-export default function EditableText({ url, fields, row, field, multiline, className }: Props) {
+export default function EditableText({ url, fields, row, field, multiline, className, children }: Props) {
   const session = useEditSession();
   const [open, setOpen] = useState(false);
   // Set once the input is done, so a blur fired while it unmounts is ignored.
@@ -73,9 +78,18 @@ export default function EditableText({ url, fields, row, field, multiline, class
       onClick: stop,
       onKeyDown,
       onBlur: (e: { currentTarget: { value: string } }) => commit(e.currentTarget.value),
-      className: 'text-base font-normal text-foreground',
+      className: INPUT_CLASS,
     };
-    return multiline ? <Textarea rows={Math.max(3, value.split('\n').length)} {...props} /> : <Input {...props} />;
+    if (!multiline) return <Input {...props} />;
+    return (
+      <Textarea
+        {...props}
+        ref={fitHeight}
+        rows={1}
+        onInput={(e) => fitHeight(e.currentTarget)}
+        className={cn(INPUT_CLASS, 'resize-none overflow-hidden', className)}
+      />
+    );
   }
 
   return (
@@ -95,7 +109,14 @@ export default function EditableText({ url, fields, row, field, multiline, class
         className
       )}
     >
-      {value || def?.label}
+      {value ? (children ?? value) : def?.label}
     </span>
   );
+}
+
+// Grow a textarea to its content so it never scrolls inside.
+function fitHeight(el: HTMLTextAreaElement | null) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
 }
