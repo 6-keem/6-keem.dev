@@ -13,7 +13,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
     }),
   ],
+  pages: {
+    error: '/auth',
+  },
   callbacks: {
+    // Admin-only login: reject any other GitHub account so no session is created.
+    async signIn({ account }) {
+      const adminGithubId = process.env.ADMIN_GITHUB_ID;
+      return (
+        account?.provider === 'github' &&
+        !!adminGithubId &&
+        account.providerAccountId === adminGithubId
+      );
+    },
     async jwt({ token, account }) {
       // Numeric GitHub user id: stable, unlike the email, which the user can change.
       if (account?.provider === 'github') {

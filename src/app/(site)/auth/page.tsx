@@ -3,7 +3,13 @@ import Link from 'next/link';
 import { signIn } from '@/lib/auth';
 import { blogName } from '@/config/const';
 
-export default function SignIn() {
+export default async function SignIn({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+
   return (
     <main className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-16">
       <div className="w-full max-w-sm">
@@ -22,6 +28,17 @@ export default function SignIn() {
               관리자 권한이 필요한 페이지입니다.
             </p>
           </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="mb-4 rounded-lg bg-destructive px-3 py-2 text-center text-sm text-destructive-foreground"
+            >
+              {error === 'AccessDenied'
+                ? '관리자 전용입니다. 허용되지 않은 계정입니다.'
+                : '로그인에 실패했습니다. 다시 시도해 주세요.'}
+            </p>
+          )}
 
           <form
             action={async () => {
