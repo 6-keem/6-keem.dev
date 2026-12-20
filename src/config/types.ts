@@ -60,11 +60,11 @@ export const DATAS = {
   },
   ko: {
     data: RESUME_DATA_KO,
-    aboutClassName: 'sm:whitespace-pre-wrap whitespace-normal',
+    aboutClassName: 'whitespace-normal',
   },
   jp: {
     data: RESUME_DATA_JP,
-    aboutClassName: 'sm:whitespace-pre-wrap whitespace-normal',
+    aboutClassName: 'whitespace-normal',
   },
 };
 
