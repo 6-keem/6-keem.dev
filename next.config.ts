@@ -15,6 +15,20 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  async headers() {
+    return [
+      {
+        // Nothing should frame the site: blocks clickjacking of the admin UI.
+        // /api/badge sets its own, stricter CSP; a rule here would replace it.
+        source: '/((?!api/badge).*)',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+        ],
+      },
+    ];
+  },
+
   async redirects() {
     return [
       // Root now serves the blog landing — preserve old /blog backlinks.
