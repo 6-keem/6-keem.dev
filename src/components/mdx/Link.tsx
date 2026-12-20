@@ -12,7 +12,7 @@ export const ExternalLink = ({
             {...props}
             target="_blank"
             href={href.toString() || ""}
-            className="break-words text-pink-600 no-underline underline-offset-4 hover:underline"
+            className="wrap-break-word text-pink-600 no-underline underline-offset-4 hover:underline"
         >
             {children}
         </a>
