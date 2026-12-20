@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { getCareerProjectList, getSortedProjectList } from '@/lib/project';
 import { DATAS, type Locale } from '@/config/types';
 import LanguageSelector from '@/components/about/language-selector';
 import ProjectList from '@/components/about/project-list';
 import CopyLinkButton from '@/components/common/CopyLinkButton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { BadgeCheck, GlobeIcon, MailIcon } from 'lucide-react';
+import { BadgeCheck, GlobeIcon, Link2, MailIcon } from 'lucide-react';
 import * as D from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Section } from '@/components/ui/section';
@@ -15,6 +16,13 @@ import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/
 import { Badge } from '@/components/ui/badge';
 import { ProjectBody } from '@/components/project-detail/project-body';
 import ReactMarkdown from 'react-markdown';
+import { checkPermission } from '@/lib/auth';
+import { getResume, getResumeTrash, loc } from '@/lib/resume';
+import { PROFILE_FIELDS, RESUME_SECTIONS } from '@/lib/resume-sections';
+import type { FieldDef } from '@/lib/admin-fields';
+import { SOCIAL_ICONS } from '@/components/about/social-icons';
+import AdminItemList from '@/components/admin/AdminItemList';
+import EditItemButton from '@/components/admin/EditItemButton';
 
 type Props = Promise<{ locale: Locale }>;
 
@@ -24,16 +32,34 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Props }): Promise<Metadata> {
   const { locale } = await params;
-  const data = DATAS[locale].data;
+  if (!Object.hasOwn(DATAS, locale)) return {};
+  const { profile } = await getResume();
   return {
-    title: `${data.name} | ${data.about}`,
-    description: data.summary,
+    title: `${loc(profile, 'name', locale)} | ${loc(profile, 'about', locale)}`,
+    description: loc(profile, 'summary', locale),
   };
 }
 
 export default async function AboutPage({ params }: { params: Props }) {
   const { locale } = await params;
-  const RESUME_DATA = DATAS[locale].data;
+  if (!Object.hasOwn(DATAS, locale)) notFound();
+
+  const isAdmin = await checkPermission();
+  const [resume, trash] = await Promise.all([getResume(), isAdmin ? getResumeTrash() : null]);
+  const { profile } = resume;
+
+  // The work-point form picks its parent work from the current list.
+  const pointFields: FieldDef[] = RESUME_SECTIONS['work-point'].fields.map((f) =>
+    f.name === 'work_id' ? { ...f, options: resume.work.map((w) => ({ value: String(w.id), label: w.company_ko })) } : f
+  );
+
+  // Skills come sorted by line; each line is one row of badges.
+  const skillLines: (typeof resume.skills)[] = [];
+  for (const skill of resume.skills) {
+    const last = skillLines.at(-1);
+    if (last && last[0].line === skill.line) last.push(skill);
+    else skillLines.push([skill]);
+  }
 
   // Async data fetching directly inside the component
   const projectList = await getSortedProjectList(locale);
@@ -45,37 +71,33 @@ export default async function AboutPage({ params }: { params: Props }) {
       <Section className="mx-auto w-full max-w-4xl space-y-16 print:space-y-4">
         <div className="flex flex-col-reverse items-center justify-between gap-4 sm:flex-row">
           <div className="flex-1 space-y-1.5 text-center sm:text-start">
-            <h1 className="mb-4 text-3xl lg:text-5xl font-bold">{RESUME_DATA.about}</h1>
-            <p className="max-w-md text-lg lg:text-2xl text-pretty text-muted-foreground print:text-[12px]">{RESUME_DATA.name}</p>
+            <h1 className="mb-4 text-3xl lg:text-5xl font-bold">{loc(profile, 'about', locale)}</h1>
+            <p className="max-w-md text-lg lg:text-2xl text-pretty text-muted-foreground print:text-[12px]">
+              {loc(profile, 'name', locale)}
+            </p>
             <p className="max-w-md items-center text-pretty text-sm text-muted-foreground">
               <a
                 className="inline-flex text-sm lg:text-md items-center gap-x-1.5 align-baseline leading-none hover:underline"
-                href={RESUME_DATA.location}
+                href={loc(profile, 'location', locale)}
                 target="_blank"
                 rel="noreferrer"
               >
                 <GlobeIcon className="size-3" />
-                {RESUME_DATA.location}
+                {loc(profile, 'location', locale)}
               </a>
             </p>
             <div className="flex justify-center items-center gap-1.5 pt-1 m-0 text-sm text-muted-foreground sm:justify-start print:hidden">
-              <a
-                href={'https://drive.google.com/file/d/1jj2lbk7f-N4KQj06QOsC_z56jptDXyom/view?usp=drive_link'}
-                target="_blank"
-                className="font-semibold cursor-pointer"
-                rel=""
-              >
-                <span className="bg-blue-700 text-white p-0 w-full px-1 pl-1.5 py-1.5 rounded-l-md">RESUME</span>
-                <span className="bg-amber-300 text-black p-0 w-full px-1 pr-1.5 py-1.5 rounded-r-md">CV</span>
-              </a>
-              {RESUME_DATA.contact.social.map((social) => (
-                <Button key={social.name} className="size-8 shadow-none bg-transparent" variant="outline" size="icon" asChild>
-                  <a href={social.url} target="_blank" rel="noreferrer">
-                    <social.icon className="size-4" />
-                  </a>
-                </Button>
-              ))}
-              {RESUME_DATA.contact.email && (
+              {resume.social.map((social) => {
+                const Icon = SOCIAL_ICONS[social.icon as keyof typeof SOCIAL_ICONS] ?? Link2;
+                return (
+                  <Button key={social.id} className="size-8 shadow-none bg-transparent" variant="outline" size="icon" asChild>
+                    <a href={social.url} target="_blank" rel="noreferrer">
+                      <Icon className="size-4" />
+                    </a>
+                  </Button>
+                );
+              })}
+              {profile.email && (
                 <D.Dialog>
                   <D.DialogTrigger>
                     <Button className="size-8 shadow-none p-2 bg-transparent" variant="outline" size="icon" asChild>
@@ -92,28 +114,42 @@ export default async function AboutPage({ params }: { params: Props }) {
                         <label htmlFor="link" className="sr-only">
                           Link
                         </label>
-                        <Input id="link" defaultValue={RESUME_DATA.contact.email} readOnly />
+                        <Input id="link" defaultValue={profile.email} readOnly />
                       </div>
-                      <CopyLinkButton variant="default" url={RESUME_DATA.contact.email} className="p-3" />
+                      <CopyLinkButton variant="default" url={profile.email} className="p-3" />
                     </div>
                   </D.DialogContent>
                 </D.Dialog>
               )}
             </div>
             <div className="hidden flex-col gap-x-1 text-sm text-muted-foreground print:flex print:text-[12px]">
-              {RESUME_DATA.contact.email && (
-                <a href={`mailto:${RESUME_DATA.contact.email}`}>
-                  <span className="underline">{RESUME_DATA.contact.email}</span>
+              {profile.email && (
+                <a href={`mailto:${profile.email}`}>
+                  <span className="underline">{profile.email}</span>
                 </a>
               )}
             </div>
           </div>
 
           <Avatar className="size-28">
-            <AvatarImage alt={RESUME_DATA.name} src={RESUME_DATA.avatarUrl || '/placeholder.svg'} />
-            <AvatarFallback>{RESUME_DATA.initials}</AvatarFallback>
+            <AvatarImage alt={loc(profile, 'name', locale)} src={profile.avatar_url || '/placeholder.svg'} />
+            <AvatarFallback>{loc(profile, 'initials', locale)}</AvatarFallback>
           </Avatar>
         </div>
+        {trash && (
+          <div className="print:hidden">
+            <EditItemButton label="기본 정보 수정" fields={PROFILE_FIELDS} initial={profile} url="/api/admin/resume/profile" />
+            <AdminItemList
+              title="소셜 링크"
+              endpoint="/api/admin/resume/social"
+              fields={RESUME_SECTIONS.social.fields}
+              labelKey={RESUME_SECTIONS.social.labelKey}
+              items={resume.social}
+              trash={trash.social}
+              newItem={{ sort_order: resume.social.length }}
+            />
+          </div>
+        )}
         <Section>
           <div className="flex mx-auto">
             <Badge
@@ -134,7 +170,7 @@ export default async function AboutPage({ params }: { params: Props }) {
                 strong: ({ node, ...props }) => <strong className="text-zinc-700 dark:text-zinc-200" {...props} />,
               }}
             >
-              {RESUME_DATA.summary}
+              {loc(profile, 'summary', locale)}
             </ReactMarkdown>
           </div>
         </Section>
@@ -148,64 +184,90 @@ export default async function AboutPage({ params }: { params: Props }) {
             </Badge>
           </div>
           <div className="space-y-4">
-            {RESUME_DATA.work.map((work) => (
-              <Card key={work.company} className="rounded-lg border p-6 text-card-foreground shadow-none">
-                <CardHeader className="mb-3 p-0">
-                  <div className="flex flex-col items-start justify-between gap-1 gap-x-2 text-base sm:flex-row sm:items-center">
-                    <h3 className="inline-flex items-center justify-center gap-x-1 text-lg font-semibold leading-none">
-                      <a className="hover:underline" href={work.link} target="_blank" rel="noreferrer">
-                        {work.company}
-                      </a>
-                    </h3>
-                    <div className="text-sm tabular-nums text-gray-500">
-                      {work.start} - {work.end ?? 'Present'}
+            {resume.work.map((work) => {
+              const points = resume.points.filter((p) => p.work_id === work.id);
+              return (
+                <Card key={work.id} className="rounded-lg border p-6 text-card-foreground shadow-none">
+                  <CardHeader className="mb-3 p-0">
+                    <div className="flex flex-col items-start justify-between gap-1 gap-x-2 text-base sm:flex-row sm:items-center">
+                      <h3 className="inline-flex items-center justify-center gap-x-1 text-lg font-semibold leading-none">
+                        <a className="hover:underline" href={work.link ?? ''} target="_blank" rel="noreferrer">
+                          {loc(work, 'company', locale)}
+                        </a>
+                      </h3>
+                      <div className="text-sm tabular-nums text-gray-500">
+                        {work.start_date} - {work.end_date ?? 'Present'}
+                      </div>
                     </div>
-                  </div>
-                </CardHeader>
-                <CardDescription className="text-pretty text-sm">{work.description}</CardDescription>
+                  </CardHeader>
+                  <CardDescription className="text-pretty text-sm">{loc(work, 'description', locale)}</CardDescription>
 
-                <h4 className="mt-7 font-semibold  leading-none print:text-[12px]">{work.title}</h4>
-                {work.points && (
-                  <ul className="mt-4 list-disc space-y-2 text-sm">
-                    {work.points.map((point, index) => {
-                      if (typeof point === 'string') {
-                        return (
-                          <li key={index} className="ml-5 text-muted-foreground">
-                            {point}
-                          </li>
-                        );
-                      } else {
-                        const project = careerProjectList.find((p) => p.slug === point.slug);
-                        if (!project)
+                  <h4 className="mt-7 font-semibold  leading-none print:text-[12px]">{loc(work, 'title', locale)}</h4>
+                  {points.length > 0 && (
+                    <ul className="mt-4 list-disc space-y-2 text-sm">
+                      {points.map((point) => {
+                        const text = loc(point, 'text', locale);
+                        if (!point.project_slug) {
                           return (
-                            <li key={index} className="ml-5 text-muted-foreground">
-                              {point.title}
+                            <li key={point.id} className="ml-5 text-muted-foreground">
+                              {text}
                             </li>
                           );
-                        return (
-                          <D.Dialog key={point.slug}>
-                            <li className="ml-5 text-muted-foreground">
-                              <D.DialogTrigger className="underline underline-offset-4 hover:text-pink-600">{point.title}</D.DialogTrigger>
-                            </li>
-                            <D.DialogContent className="gap-0 px-0 pb-3">
-                              <D.DialogTitle className="text-center text-xl">{point.title}</D.DialogTitle>
-                              <div className="mt-1 text-center text-sm text-gray-500">
-                                {project.startMonthString} - {project.endMonthString}
-                              </div>
-                              <div className="mt-2 max-h-[60vh] overflow-y-scroll sm:max-h-[70vh]">
-                                <ProjectBody project={project} />
-                              </div>
-                              <D.DialogDescription className="sr-only"></D.DialogDescription>
-                            </D.DialogContent>
-                          </D.Dialog>
-                        );
-                      }
-                    })}
-                  </ul>
-                )}
-              </Card>
-            ))}
+                        } else {
+                          const project = careerProjectList.find((p) => p.slug === point.project_slug);
+                          if (!project)
+                            return (
+                              <li key={point.id} className="ml-5 text-muted-foreground">
+                                {text}
+                              </li>
+                            );
+                          return (
+                            <D.Dialog key={point.id}>
+                              <li className="ml-5 text-muted-foreground">
+                                <D.DialogTrigger className="underline underline-offset-4 hover:text-pink-600">{text}</D.DialogTrigger>
+                              </li>
+                              <D.DialogContent className="gap-0 px-0 pb-3">
+                                <D.DialogTitle className="text-center text-xl">{text}</D.DialogTitle>
+                                <div className="mt-1 text-center text-sm text-gray-500">
+                                  {project.startMonthString} - {project.endMonthString}
+                                </div>
+                                <div className="mt-2 max-h-[60vh] overflow-y-scroll sm:max-h-[70vh]">
+                                  <ProjectBody project={project} />
+                                </div>
+                                <D.DialogDescription className="sr-only"></D.DialogDescription>
+                              </D.DialogContent>
+                            </D.Dialog>
+                          );
+                        }
+                      })}
+                    </ul>
+                  )}
+                </Card>
+              );
+            })}
           </div>
+          {trash && (
+            <>
+              <AdminItemList
+                title="경력"
+                endpoint="/api/admin/resume/work"
+                fields={RESUME_SECTIONS.work.fields}
+                labelKey={RESUME_SECTIONS.work.labelKey}
+                items={resume.work}
+                trash={trash.work}
+                newItem={{ sort_order: resume.work.length }}
+              />
+              <AdminItemList
+                title="경력 세부 항목"
+                endpoint="/api/admin/resume/work-point"
+                fields={pointFields}
+                labelKey={RESUME_SECTIONS['work-point'].labelKey}
+                items={resume.points}
+                trash={trash['work-point']}
+                newItem={{ work_id: resume.work[0]?.id, sort_order: resume.points.length }}
+              />
+            </>
+          )}
         </Section>
         <Section>
           <div className="flex">
@@ -217,20 +279,33 @@ export default async function AboutPage({ params }: { params: Props }) {
             </Badge>
           </div>
           <div className="space-y-3">
-            {RESUME_DATA.education.map((education) => (
-              <Card key={education.school} className="shadow-none rounded-lg">
+            {resume.education.map((education) => (
+              <Card key={education.id} className="shadow-none rounded-lg">
                 <CardHeader className="pb-0">
                   <div className="flex flex-col items-start justify-between gap-1 gap-x-2 text-base sm:flex-row sm:items-center">
-                    <h3 className="text-lg font-semibold leading-none">{education.school}</h3>
+                    <h3 className="text-lg font-semibold leading-none">{loc(education, 'school', locale)}</h3>
                     <div className="text-sm tabular-nums text-gray-500">
-                      {education.start} - {education.end}
+                      {education.start_date} - {education.end_date ?? ''}
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent className="text-pretty text-muted-foreground mt-2 text-base print:text-[12px]">{education.degree}</CardContent>
+                <CardContent className="text-pretty text-muted-foreground mt-2 text-base print:text-[12px]">
+                  {loc(education, 'degree', locale)}
+                </CardContent>
               </Card>
             ))}
           </div>
+          {trash && (
+            <AdminItemList
+              title="학력"
+              endpoint="/api/admin/resume/education"
+              fields={RESUME_SECTIONS.education.fields}
+              labelKey={RESUME_SECTIONS.education.labelKey}
+              items={resume.education}
+              trash={trash.education}
+              newItem={{ sort_order: resume.education.length }}
+            />
+          )}
         </Section>
         <Section>
           <div className="flex mx-auto">
@@ -242,38 +317,25 @@ export default async function AboutPage({ params }: { params: Props }) {
             </Badge>
           </div>
           <div className="flex flex-col gap-1 mx-auto">
-            <div className="flex m-auto gap-1">
-              <img alt="Static Badge" src="https://img.shields.io/badge/Flutter-02569B?style=plastic&logo=Flutter&logoColor=white" />
-              <img alt="Static Badge" src="https://img.shields.io/badge/React-61DAFB?style=plastic&logo=react&logoColor=black" />
-              <img alt="Static Badge" src="https://img.shields.io/badge/Next.js-000000?style=plastic&logo=nextdotjs&logoColor=white" />
-              <img alt="Static Badge" src="https://img.shields.io/badge/Redux-764ABC?style=plastic&logo=redux&logoColor=white" />
-            </div>
-            <div className="flex m-auto gap-1">
-              <img alt="Static Badge" src="https://img.shields.io/badge/Spring Boot-6DB33F?style=plastic&logo=springboot&logoColor=white" />
-              <img
-                alt="Static Badge"
-                src="https://img.shields.io/badge/Spring Security-6DB33F?style=plastic&logo=springsecurity&logoColor=white"
-              />
-              <img alt="Static Badge" src="https://img.shields.io/badge/FastAPI-009688?style=plastic&logo=fastapi&logoColor=ffffff" />
-              <img alt="Static Badge" src="https://img.shields.io/badge/Docker-2496ED?style=plastic&logo=docker&logoColor=white" />
-            </div>
-            <div className="flex m-auto gap-1 flex-wrap">
-              <img alt="Static Badge" src="https://img.shields.io/badge/MYSQL-4479A1?style=plastic&logo=mysql&logoColor=white" />
-              <img alt="Static Badge" src="https://img.shields.io/badge/MariaDB-003545?style=plastic&logo=mariadb&logoColor=white" />
-              <img alt="Static Badge" src="https://img.shields.io/badge/Redis-FF4438?style=plastic&logo=redis&logoColor=white" />
-              <img alt="Static Badge" src="https://img.shields.io/badge/Firebase-DD2C00?style=plastic&logo=firebase&logoColor=white" />
-            </div>
-            <div className="flex m-auto gap-1 flex-wrap">
-              <img alt="Static Badge" src="https://img.shields.io/badge/Git-F05032?style=plastic&logo=git&logoColor=white" />
-              <img
-                alt="Static Badge"
-                src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=plastic&logo=githubactions&logoColor=white"
-              />
-              <img alt="Static Badge" src="https://img.shields.io/badge/Jenkins-D24939?style=plastic&logo=Jenkins&logoColor=white" />
-              <img alt="Static Badge" src="https://img.shields.io/badge/Confluence-172B4D?style=plastic&logo=confluence&logoColor=white" />
-              <img alt="Static Badge" src="https://img.shields.io/badge/JIRA-0052CC?style=plastic&logo=jira&logoColor=white" />
-            </div>
+            {skillLines.map((line) => (
+              <div key={line[0].line} className="flex m-auto gap-1 flex-wrap">
+                {line.map((skill) => (
+                  <img key={skill.id} alt={skill.name} src={skill.badge_url} />
+                ))}
+              </div>
+            ))}
           </div>
+          {trash && (
+            <AdminItemList
+              title="기술 스택"
+              endpoint="/api/admin/resume/skill"
+              fields={RESUME_SECTIONS.skill.fields}
+              labelKey={RESUME_SECTIONS.skill.labelKey}
+              items={resume.skills}
+              trash={trash.skill}
+              newItem={{ line: resume.skills.at(-1)?.line ?? 0, sort_order: resume.skills.length }}
+            />
+          )}
         </Section>
 
         <Section className="print-force-new-page scroll-mb-16">

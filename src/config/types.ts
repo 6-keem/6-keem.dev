@@ -1,7 +1,3 @@
-import { RESUME_DATA_EN } from '@/data/resume-data-en';
-import { RESUME_DATA_JP } from '@/data/resume-data-jp';
-import { RESUME_DATA_KO } from '@/data/resume-data-ko';
-
 // ============ 테스트 중 ==================
 export interface PostInfo {
   id: number;
@@ -53,17 +49,15 @@ export interface Project extends ProjectMatter {
   content: string;
 }
 
+// Locales of the About page (content lives in the resume_* tables).
 export const DATAS = {
   en: {
-    data: RESUME_DATA_EN,
     aboutClassName: '',
   },
   ko: {
-    data: RESUME_DATA_KO,
     aboutClassName: 'whitespace-normal',
   },
   jp: {
-    data: RESUME_DATA_JP,
     aboutClassName: 'whitespace-normal',
   },
 };

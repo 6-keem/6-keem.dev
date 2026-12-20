@@ -1,0 +1,79 @@
+// Editable parts of the About page: which table each one lives in and which
+// fields the admin can edit. Used by /api/admin/resume/* and the edit forms.
+import type { FieldDef } from '@/lib/admin-fields';
+import { SOCIAL_ICONS } from '@/components/about/social-icons';
+
+const sortOrder: FieldDef = { name: 'sort_order', label: '순서', kind: 'number' };
+
+export const PROFILE_FIELDS: FieldDef[] = [
+  { name: 'name', label: '이름', localized: true },
+  { name: 'initials', label: '이니셜', localized: true },
+  { name: 'about', label: '직함', localized: true },
+  { name: 'summary', label: '소개 (Markdown)', localized: true, kind: 'textarea' },
+  { name: 'location', label: '위치', localized: true },
+  { name: 'location_link', label: '위치 링크' },
+  { name: 'avatar_url', label: '아바타 URL' },
+  { name: 'email', label: '이메일' },
+];
+
+export const RESUME_SECTIONS = {
+  work: {
+    table: 'resume_work',
+    labelKey: 'company_ko',
+    fields: [
+      { name: 'company', label: '회사', localized: true },
+      { name: 'title', label: '직무', localized: true },
+      { name: 'description', label: '설명', localized: true },
+      { name: 'link', label: '링크' },
+      { name: 'start_date', label: '시작 (예: 2025.06)', required: true },
+      { name: 'end_date', label: '종료 (비우면 Present)' },
+      sortOrder,
+    ],
+  },
+  'work-point': {
+    table: 'resume_work_point',
+    labelKey: 'text_ko',
+    fields: [
+      // Options (the work list) are filled in by the page.
+      { name: 'work_id', label: '경력', kind: 'number', required: true },
+      { name: 'text', label: '내용', localized: true },
+      { name: 'project_slug', label: '프로젝트 slug (선택)' },
+      sortOrder,
+    ],
+  },
+  education: {
+    table: 'resume_education',
+    labelKey: 'school_ko',
+    fields: [
+      { name: 'school', label: '학교', localized: true },
+      { name: 'degree', label: '학위/학부', localized: true },
+      { name: 'start_date', label: '시작', required: true },
+      { name: 'end_date', label: '종료' },
+      sortOrder,
+    ],
+  },
+  social: {
+    table: 'resume_social',
+    labelKey: 'name',
+    fields: [
+      { name: 'name', label: '이름', required: true },
+      { name: 'url', label: 'URL', required: true },
+      { name: 'icon', label: '아이콘', required: true, options: Object.keys(SOCIAL_ICONS).map((k) => ({ value: k, label: k })) },
+      sortOrder,
+    ],
+  },
+  skill: {
+    table: 'resume_skill',
+    labelKey: 'name',
+    fields: [
+      { name: 'name', label: '이름', required: true },
+      { name: 'badge_url', label: '배지 이미지 URL', required: true },
+      { name: 'line', label: '줄 번호', kind: 'number' },
+      sortOrder,
+    ],
+  },
+} satisfies Record<string, { table: string; labelKey: string; fields: FieldDef[] }>;
+
+export type ResumeSection = keyof typeof RESUME_SECTIONS;
+
+export const isResumeSection = (s: string): s is ResumeSection => Object.hasOwn(RESUME_SECTIONS, s);
