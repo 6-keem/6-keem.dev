@@ -41,12 +41,7 @@ const removedClass = (item: ListItem) => item.removed && 'opacity-40 line-throug
 export function ProfileSummary({ profile, locale }: { profile: ResumeProfile; locale: Locale }) {
   const session = useEditSession();
   const field = localizedKey('summary', locale);
-  if (session.chrome) {
-    return (
-      <EditableText url={PROFILE_URL} fields={PROFILE_FIELDS} row={profile} field={field} multiline className="whitespace-pre-wrap" />
-    );
-  }
-  return (
+  const markdown = (
     <ReactMarkdown
       components={{
         strong: ({ node, ...props }) => <strong className="text-zinc-700 dark:text-zinc-200" {...props} />,
@@ -55,6 +50,23 @@ export function ProfileSummary({ profile, locale }: { profile: ResumeProfile; lo
       {str(session.read(PROFILE_URL, profile)[field])}
     </ReactMarkdown>
   );
+  if (session.chrome) {
+    // The editor keeps the summary's size and type so clicking it does not
+    // shift the layout.
+    return (
+      <EditableText
+        url={PROFILE_URL}
+        fields={PROFILE_FIELDS}
+        row={profile}
+        field={field}
+        multiline
+        className="w-full text-center text-[length:inherit] leading-[inherit] text-inherit md:text-[length:inherit]"
+      >
+        {markdown}
+      </EditableText>
+    );
+  }
+  return markdown;
 }
 
 export function ProfileAvatar({ profile, locale }: { profile: ResumeProfile; locale: Locale }) {
