@@ -60,7 +60,7 @@ export function ProfileSummary({ profile, locale }: { profile: ResumeProfile; lo
         row={profile}
         field={field}
         multiline
-        className="w-full text-center text-[length:inherit] leading-[inherit] text-inherit md:text-[length:inherit]"
+        className="w-full text-center"
       >
         {markdown}
       </EditableText>
