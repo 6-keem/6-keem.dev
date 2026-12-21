@@ -138,6 +138,35 @@
     --title-hover: #4a90ff;
   }
 
+  /* Paper is white: print from dark mode with the light values. */
+  @media print {
+    .dark {
+      --background: var(--white);
+      --foreground: var(--black);
+      --card: 0 0% 100%;
+      --card-foreground: 240 6% 10%;
+      --popover: 0 0% 100%;
+      --popover-foreground: 240 6% 10%;
+      --primary: 240 6% 10%;
+      --primary-foreground: 0 0% 100%;
+      --secondary: hsl(240, 5%, 96%);
+      --secondary-foreground: hsl(240, 6%, 10%);
+      --muted: 240 5% 96%;
+      --muted-foreground: 240 4% 46%;
+      --accent: 240 5% 96%;
+      --accent-foreground: 240 6% 10%;
+      --border: 240 6% 90%;
+      --input: 240 6% 90%;
+      --ring: 240 6% 10%;
+      --text-selected: var(--text-selected-light);
+      --text-unselected: var(--text-unselected-light);
+      --text-secondary: #0f1010;
+      --brand: #3182f6;
+      --brand-soft: #e8f3ff;
+      --title-hover: #3182f6;
+    }
+  }
+
   html {
     scroll-padding-top: 3.5rem;
   }

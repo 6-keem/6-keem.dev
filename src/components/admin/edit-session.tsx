@@ -123,6 +123,17 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
   const [deletes, setDeletes] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
   const deleteRef = useRef<HTMLButtonElement>(null);
+  const confirmOpener = useRef<HTMLElement | null>(null);
+  // The bar's button swaps with "편집": focus follows it, not the page's top.
+  const barRef = useRef<HTMLDivElement>(null);
+  const editRef = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (editing === wasEditing.current) return;
+    wasEditing.current = editing;
+    if (editing) barRef.current?.querySelector<HTMLElement>('button, [role="switch"]')?.focus();
+    else editRef.current?.focus();
+  }, [editing]);
   const [locale, setLocale] = useState(pageLocale);
   const [blocked, setBlocked] = useState(false);
   const [holds, setHolds] = useState<string[]>([]);
@@ -337,6 +348,7 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
       <div className="pointer-events-none sticky bottom-6 z-40 -mb-6 flex justify-center px-3 *:pointer-events-auto print:hidden">
         {editing ? (
           <div
+            ref={barRef}
             className={cn(
               'flex h-[58px] items-center gap-1 rounded-full border bg-card pr-1.5 text-sm whitespace-nowrap shadow-md md:gap-4 md:pl-[22px] md:pr-2',
               locale ? 'pl-1.5' : 'pl-3.5'
@@ -387,7 +399,7 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
             </Button>
           </div>
         ) : (
-          <Button className="rounded-full shadow-lg" onClick={() => setEditing(true)}>
+          <Button ref={editRef} className="rounded-full shadow-lg" onClick={() => setEditing(true)}>
             <Pencil /> 편집
           </Button>
         )}
@@ -397,7 +409,12 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
           className="gap-6 border-0 bg-card max-sm:h-dvh max-sm:max-w-none max-sm:content-start sm:max-w-[360px] [&>button]:top-[30px] [&>button]:right-6 [&>button]:grid [&>button]:size-5 [&>button]:place-items-center [&>button]:rounded-full [&>button]:text-muted-foreground [&>button]:opacity-100"
           onOpenAutoFocus={(e) => {
             e.preventDefault();
+            confirmOpener.current = document.activeElement as HTMLElement | null;
             deleteRef.current?.focus();
+          }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            confirmOpener.current?.focus();
           }}
         >
           <DialogHeader className="space-y-2 text-left">

@@ -5,12 +5,15 @@ interface ScrollContextProps {
   progress: number;
   navTopMargin: number;
   footerTopMargin: number;
+  // Slides the header fully into view (a link in it took keyboard focus).
+  showNav: () => void;
 }
 
 const ScrollContext = createContext<ScrollContextProps>({
   progress: 0,
   navTopMargin: 0,
   footerTopMargin: 0, // Footer 기본적으로 숨김 상태
+  showNav: () => {},
 });
 
 export const ScrollProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -53,7 +56,7 @@ export const ScrollProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, [lastScrollY]);
 
-  return <ScrollContext.Provider value={{ progress, navTopMargin, footerTopMargin }}>{children}</ScrollContext.Provider>;
+  return <ScrollContext.Provider value={{ progress, navTopMargin, footerTopMargin, showNav: () => setNavTopMargin(0) }}>{children}</ScrollContext.Provider>;
 };
 
 export const useScroll = () => useContext(ScrollContext);
