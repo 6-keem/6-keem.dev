@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Plus, RotateCcw, Trash2, Undo2, Upload, X } from 'lucide-react';
+import { Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -135,7 +135,7 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
   if (!session.chrome) return null;
 
   return (
-    <div className="mb-16 space-y-6">
+    <div className="mb-[72px] space-y-6">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">사진 {items.length}장</p>
         <input
@@ -146,12 +146,12 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
           className="hidden"
           onChange={(e) => onFiles(e.target.files)}
         />
-        <Button size="sm" className="rounded-full" disabled={uploading} onClick={() => fileRef.current?.click()}>
+        <Button size="sm" className="h-10 rounded-full px-[18px] font-semibold shadow-none" disabled={uploading} onClick={() => fileRef.current?.click()}>
           <Upload /> {uploading ? '업로드 중...' : '사진 업로드'}
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(max(160px,17%),1fr))] gap-4">
         {drafts.map((d) => {
           const { errors } = validateFields(d.values, editable);
           return (
@@ -204,29 +204,34 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
             <Card
               key={row.id}
               thumbnail={row.thumbnail}
-              className={cn(removed && 'opacity-60 [&_img]:grayscale')}
-              pinAction={removed}
+              className={cn(removed && 'opacity-45')}
               action={
-                removed ? (
-                  <Button size="icon" variant="secondary" aria-label="삭제 취소" onClick={() => session.setRemoved(url, false)}>
-                    <Undo2 />
-                  </Button>
-                ) : (
-                  <Button size="icon" variant="secondary" aria-label="삭제" onClick={() => session.setRemoved(url, true)}>
-                    <Trash2 />
-                  </Button>
-                )
+                <Button
+                  size="icon"
+                  variant="destructive"
+                  className="size-8 shadow-none"
+                  aria-label={removed ? '삭제 취소' : '삭제'}
+                  title={removed ? '삭제 취소' : '삭제'}
+                  onClick={() => session.setRemoved(url, !removed)}
+                >
+                  <Trash2 />
+                </Button>
               }
             >
-              {removed ? (
-                <p className="text-xs text-destructive">삭제 예정 (휴지통으로 이동)</p>
-              ) : (
-                editable.map((f) => (
-                  <div key={f.name} className="break-words">
-                    <EditableText url={url} fields={fields} row={row} field={f.name} multiline={f.kind === 'textarea'} />
-                  </div>
-                ))
-              )}
+              <div className="break-words text-base" inert={removed}>
+                {editable.map((f) => (
+                  <EditableText
+                    key={f.name}
+                    url={url}
+                    fields={fields}
+                    row={row}
+                    field={f.name}
+                    multiline={f.kind === 'textarea'}
+                    quiet
+                    className="min-h-9 whitespace-pre-wrap"
+                  />
+                ))}
+              </div>
             </Card>
           );
         })}
@@ -241,6 +246,7 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
             {trash.map((row) => (
               <Card
                 key={row.id}
+                compact
                 thumbnail={row.thumbnail}
                 action={
                   <Button size="icon" variant="secondary" aria-label="복구" onClick={() => restore(row)}>
@@ -258,38 +264,29 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
   );
 }
 
-// Thumbnail with an action button that shows on hover (or always, if pinned),
-// and details below it.
+// Thumbnail with an action button on it, and details below it.
 function Card({
   thumbnail,
   action,
-  pinAction,
+  compact,
   className,
   children,
 }: {
   thumbnail: string;
   action?: ReactNode;
-  pinAction?: boolean;
+  // Smaller card for the trash.
+  compact?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <div className={cn('group overflow-hidden rounded-lg border bg-card text-sm', className)}>
+    <div className={cn('overflow-hidden rounded-xl border bg-background text-sm', className)}>
       <div className="relative">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={thumbnail} alt="" className="aspect-[4/3] w-full object-cover" draggable={false} />
-        {action && (
-          <div
-            className={cn(
-              'absolute right-2 top-2 transition-opacity',
-              !pinAction && 'opacity-0 focus-within:opacity-100 group-hover:opacity-100'
-            )}
-          >
-            {action}
-          </div>
-        )}
+        <img src={thumbnail} alt="" className={cn('w-full object-cover', compact ? 'aspect-[4/3]' : 'h-[162px]')} draggable={false} />
+        {action && <div className="absolute right-2 top-2">{action}</div>}
       </div>
-      <div className="space-y-1.5 p-3">{children}</div>
+      <div className={cn('space-y-1.5', compact ? 'p-3' : 'px-5 py-3')}>{children}</div>
     </div>
   );
 }

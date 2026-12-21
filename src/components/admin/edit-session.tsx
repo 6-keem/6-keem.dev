@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Pencil } from 'lucide-react';
 import { toast } from 'sonner';
@@ -10,7 +10,6 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { editableFields, toFormValues, validateFields, type FieldDef } from '@/lib/admin-fields';
 import { adminRequest } from '@/lib/admin-client';
-import { cn } from '@/lib/utils';
 
 type Row = Record<string, unknown>;
 type Values = Record<string, string>;
@@ -80,6 +79,7 @@ function AdminEditSession({ children }: { children: ReactNode }) {
   const [creates, setCreates] = useState<PendingItem[]>([]);
   const [deletes, setDeletes] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
+  const deleteRef = useRef<HTMLButtonElement>(null);
 
   const count = Object.keys(updates).length + creates.length + deletes.length;
 
@@ -184,24 +184,20 @@ function AdminEditSession({ children }: { children: ReactNode }) {
   return (
     <Context.Provider value={session}>
       {children}
-      <div
-        className={cn(
-          'fixed right-0 bottom-6 left-0 z-40 flex justify-center px-4 print:hidden'
-        )}
-      >
+      {/* Sticky, so it stops above the footer; the negative margin reaches into Main's bottom padding. */}
+      <div className="pointer-events-none sticky bottom-6 z-40 -mb-6 flex justify-center px-3 *:pointer-events-auto print:hidden">
         {editing ? (
-          <div className="flex h-[58px] items-center gap-2 rounded-full border bg-card pl-4 pr-1.5 text-sm shadow-md md:gap-3 md:pl-5 md:pr-2">
+          <div className="flex h-[58px] items-center gap-1 rounded-full border bg-card pl-3.5 pr-1.5 text-sm whitespace-nowrap shadow-md md:gap-4 md:pl-[22px] md:pr-2">
             <span className="tabular-nums text-muted-foreground">변경 {count}개</span>
-            <span className="hidden h-6 w-px bg-border md:block" />
             <div className="flex items-center gap-2">
               <Switch id="edit-preview" checked={preview} onCheckedChange={setPreview} />
               <Label htmlFor="edit-preview">미리보기</Label>
             </div>
             <span className="hidden h-6 w-px bg-border md:block" />
-            <Button size="sm" variant="ghost" className="h-11 rounded-full px-4 text-sm md:h-10" disabled={saving} onClick={close}>
-              {count ? '취소' : '닫기'}
+            <Button size="sm" variant="ghost" className="h-11 rounded-full px-2.5 text-sm md:h-10 md:px-4" disabled={saving} onClick={close}>
+              닫기
             </Button>
-            <Button size="sm" className="h-11 rounded-full px-5 text-sm font-semibold md:h-10" disabled={saving || !count} onClick={() => save()}>
+            <Button size="sm" className="h-11 rounded-full px-3.5 text-sm font-semibold shadow-none md:h-10 md:px-5" disabled={saving || !count} onClick={() => save()}>
               {saving ? '저장 중...' : '저장'}
             </Button>
           </div>
@@ -212,16 +208,22 @@ function AdminEditSession({ children }: { children: ReactNode }) {
         )}
       </div>
       <Dialog open={confirming} onOpenChange={setConfirming}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>항목 {deletes.length}개를 삭제할까요?</DialogTitle>
+        <DialogContent
+          className="gap-6 border-0 bg-card max-sm:h-dvh max-sm:max-w-none max-sm:content-start sm:max-w-[360px] [&>button]:top-[30px] [&>button]:right-6 [&>button]:grid [&>button]:size-5 [&>button]:place-items-center [&>button]:rounded-full [&>button]:text-muted-foreground [&>button]:opacity-100"
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            deleteRef.current?.focus();
+          }}
+        >
+          <DialogHeader className="space-y-2 text-left">
+            <DialogTitle className="pr-7 text-base leading-6 font-normal tracking-normal">항목 {deletes.length}개를 삭제할까요?</DialogTitle>
             <DialogDescription>저장하면 휴지통으로 이동합니다. 휴지통에서 다시 복구할 수 있습니다.</DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:space-x-0">
-            <Button variant="outline" onClick={() => setConfirming(false)}>
+          <DialogFooter className="flex-row justify-end gap-2 sm:space-x-0">
+            <Button variant="secondary" className="shadow-none" onClick={() => setConfirming(false)}>
               취소
             </Button>
-            <Button variant="destructive" onClick={() => save(true)}>
+            <Button ref={deleteRef} variant="destructive" className="shadow-none" onClick={() => save(true)}>
               삭제하고 저장
             </Button>
           </DialogFooter>
