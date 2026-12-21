@@ -1,14 +1,15 @@
 'use client';
 
-import { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { LOCALES, isIsoDate, localizedKey, type FieldDef } from '@/lib/admin-fields';
 import { cn } from '@/lib/utils';
-import DateEditor from './DateEditor';
 import { htmlToMarkdown, placeCaret } from './rich-text';
 import { useEditSession } from './edit-session';
+
+const DateEditor = lazy(() => import('./DateEditor'));
 
 const INPUT_CLASS = 'text-base font-normal text-foreground focus-visible:ring-foreground';
 // The inline textarea looks like the outlined text it replaces, so opening it
@@ -138,16 +139,19 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
 
   if (open && date) {
     return (
-      <DateEditor
-        value={value}
-        label={def?.label ?? field}
-        className={cn(spanClass, quiet && 'bg-secondary outline-solid outline-1')}
-        onDone={(next) => {
-          if (next !== null) return commit(next);
-          done.current = true;
-          setOpen(false);
-        }}
-      />
+      // The same text in the same box until the editor's code has loaded.
+      <Suspense fallback={<span className={cn(spanClass, quiet && 'bg-secondary outline-solid outline-1')}>{value || (def?.label ?? field)}</span>}>
+        <DateEditor
+          value={value}
+          label={def?.label ?? field}
+          className={cn(spanClass, quiet && 'bg-secondary outline-solid outline-1')}
+          onDone={(next) => {
+            if (next !== null) return commit(next);
+            done.current = true;
+            setOpen(false);
+          }}
+        />
+      </Suspense>
     );
   }
 

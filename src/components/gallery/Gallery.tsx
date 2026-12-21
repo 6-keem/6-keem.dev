@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import GalleryContent from "./GalleryContent";
 import GalleryHeader from "./GalleryHeader";
-import { GALLERY_ENDPOINT } from "./GalleryAdmin";
+import { GALLERY_ENDPOINT } from "./constants";
 import { useEditSession } from "@/components/admin/edit-session";
 import { Photo } from "@/config/types";
 import { cn } from "@/lib/utils";

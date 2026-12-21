@@ -1,6 +1,6 @@
 'use client';
 
-import type { Post } from '@/config/types';
+import type { PostSummary } from '@/config/types';
 import OptimizedImage from '@/components/common/OptimizedImage';
 import ScrollTopLink from '@/components/common/ScrollTopLink';
 import { useNavigateAndScrollTop } from '@/lib/smooth-navigate';
@@ -8,7 +8,7 @@ import { useNavigateAndScrollTop } from '@/lib/smooth-navigate';
 function ArticleItem({
   post,
 }: {
-  post: Post;
+  post: PostSummary;
 }) {
   const navigate = useNavigateAndScrollTop();
   const href = `/blog/${post.category}/${post.date.toString()}`;
@@ -62,7 +62,7 @@ export default function ArticleList({
   posts,
   title = '전체 아티클',
 }: {
-  posts: Post[];
+  posts: PostSummary[];
   title?: string;
 }) {
   return (

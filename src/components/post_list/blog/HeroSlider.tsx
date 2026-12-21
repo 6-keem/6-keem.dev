@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import type { Post } from '@/config/types';
+import type { PostSummary } from '@/config/types';
 import OptimizedImage from '@/components/common/OptimizedImage';
 import ScrollTopLink from '@/components/common/ScrollTopLink';
 import { useNavigateAndScrollTop } from '@/lib/smooth-navigate';
 
 const AUTO_INTERVAL_MS = 10_000;
 
-export default function HeroSlider({ posts }: { posts: Post[] }) {
+export default function HeroSlider({ posts }: { posts: PostSummary[] }) {
   const navigate = useNavigateAndScrollTop();
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
