@@ -87,7 +87,7 @@ export default function HeroSlider({ posts }: { posts: Post[] }) {
           </div>
           <div
             key={`img-${index}`}
-            className={`w-full aspect-[1.6/1] rounded-[20px] overflow-hidden bg-muted animate-in fade-in duration-1000 ${slideClass}`}
+            className={`order-first md:order-none w-full aspect-[1.6/1] rounded-[20px] overflow-hidden bg-muted animate-in fade-in duration-1000 ${slideClass}`}
           >
             {current.thumbnail && (
               <img
