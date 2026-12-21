@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import ChevronIcon from './ChevronIcon';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface PaginationProps {
   currentPage: number;
@@ -42,7 +42,7 @@ export default function Pagination({ currentPage, totalPages, basePath, anchorId
         className={`${baseBtn} ${canPrev ? 'text-muted-foreground hover:bg-secondary' : 'text-muted-foreground/40 cursor-default'}`}
         aria-label="이전 페이지"
       >
-        <ChevronIcon direction="left" size={14} />
+        <ChevronLeft size={16} />
       </button>
       {pages.map((p) => (
         <button
@@ -63,7 +63,7 @@ export default function Pagination({ currentPage, totalPages, basePath, anchorId
         className={`${baseBtn} ${canNext ? 'text-muted-foreground hover:bg-secondary' : 'text-muted-foreground/40 cursor-default'}`}
         aria-label="다음 페이지"
       >
-        <ChevronIcon direction="right" size={14} />
+        <ChevronRight size={16} />
       </button>
     </div>
   );

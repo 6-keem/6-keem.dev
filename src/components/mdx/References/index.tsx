@@ -77,8 +77,8 @@ export const References = ({
     const showNumbers = isTruthyBool(numbered);
 
     return (
-        <section className="not-prose my-10 border-t border-foreground-100 pt-6">
-            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+        <section className="not-prose mt-[65px] mb-10 border-t border-foreground-100 pt-3">
+            <h2 className="mb-4 text-sm font-normal text-muted-foreground">
                 {title}
             </h2>
             <ol className="m-0 flex list-none flex-col gap-3 p-0">
@@ -89,31 +89,28 @@ export const References = ({
                     return (
                         <li
                             key={`${item.url}-${idx}`}
-                            className="m-0 flex list-none gap-3 p-0 text-base leading-relaxed before:hidden marker:hidden"
+                            className="m-0 flex list-none gap-3 p-0 text-base leading-6 before:hidden marker:hidden"
                         >
-                            <span
-                                className={cn(
-                                    "shrink-0 select-none text-zinc-400 dark:text-zinc-500",
-                                    showNumbers ? "tabular-nums" : ""
-                                )}
-                            >
-                                {showNumbers ? `[${idx + 1}]` : "•"}
-                            </span>
-                            <span className="flex flex-col gap-0.5">
+                            {showNumbers && (
+                                <span className="shrink-0 select-none tabular-nums text-muted-foreground">
+                                    [{idx + 1}]
+                                </span>
+                            )}
+                            <span className={cn("flex min-w-0 flex-col wrap-anywhere", !showNumbers && "pl-5")}>
                                 <a
                                     href={item.url}
                                     target="_blank"
                                     rel="noreferrer noopener"
-                                    className="font-medium text-zinc-900 underline-offset-4 hover:underline dark:text-zinc-100"
+                                    className="font-semibold text-foreground underline-offset-4 hover:underline"
                                 >
                                     {item.title}
                                 </a>
                                 {meta && (
-                                    <span className="text-sm text-zinc-500 dark:text-zinc-400">
+                                    <span className="text-sm leading-[21px] text-muted-foreground">
                                         {meta}
                                     </span>
                                 )}
-                                <span className="text-sm text-zinc-400 dark:text-zinc-500">
+                                <span className="text-sm leading-[21px] text-muted-foreground">
                                     {getHostname(item.url)} ↗
                                 </span>
                             </span>

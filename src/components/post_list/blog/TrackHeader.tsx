@@ -9,7 +9,7 @@ interface Props {
 
 export default function TrackHeader({ trackName, description, thumbnailUrl, postCount }: Props) {
   return (
-    <section className="mx-auto mt-12 w-full max-w-[1130px] px-4 md:px-12">
+    <section className="mx-auto mt-12 w-full max-w-[840px] px-5">
       <div className="relative h-[360px] md:h-[420px] rounded-2xl overflow-hidden bg-secondary">
         {thumbnailUrl ? (
           <img src={thumbnailUrl} alt={trackName} className="absolute inset-0 w-full h-full object-cover" />

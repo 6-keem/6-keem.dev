@@ -52,7 +52,7 @@ export const Callout = (props: CalloutProps) => {
         </div>
       )}
 
-      <div className="callout-contents flex-1">
+      <div className="callout-contents min-w-0 flex-1">
         {props.title && <span style={{ fontWeight: 'bold' }}>{props.title}</span>}
         {props.children}
       </div>

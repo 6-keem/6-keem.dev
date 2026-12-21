@@ -33,7 +33,7 @@ const PostListPage = async ({ category, page = 1 }: PostListProps) => {
     <>
       {isRoot && <HeroSlider posts={heroPosts} />}
 
-      <section className="mx-auto mt-20 md:mt-24 w-full max-w-[1130px] px-5 md:px-12">
+      <section className="mx-auto mt-24 mb-24 w-full max-w-[840px] px-5">
         <main>
           <PaginatedArticleList
             posts={pagePosts}
