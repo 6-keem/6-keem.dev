@@ -7,7 +7,7 @@ export async function PATCH(req: Request) {
   const denied = await requireAdmin();
   if (denied) return denied;
 
-  const { values, error: invalid } = await readFields(req, PROFILE_FIELDS);
+  const { values, error: invalid } = await readFields(req, PROFILE_FIELDS, true);
   if (invalid) return invalid;
 
   const { error } = await supabaseAdmin()

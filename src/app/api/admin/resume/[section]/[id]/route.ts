@@ -21,7 +21,7 @@ export async function PATCH(req: Request, context: Context) {
   const t = await target(context);
   if (!t) return notFound();
 
-  const { values, error: invalid } = await readFields(req, t.fields);
+  const { values, error: invalid } = await readFields(req, t.fields, true);
   if (invalid) return invalid;
 
   const { data, error } = await supabaseAdmin()

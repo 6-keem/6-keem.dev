@@ -99,7 +99,6 @@ export const RESUME_SECTIONS = {
     labelKey: 'name',
     fields: [
       { name: 'name', label: '이름', required: true },
-      { name: 'badge_url', label: '배지 이미지 URL', required: true },
       {
         name: 'line',
         label: '그룹',

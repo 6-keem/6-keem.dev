@@ -9,7 +9,7 @@ export async function POST(req: Request) {
 
   const { values, error: invalid } = await readFields(req, GALLERY_FIELDS);
   if (invalid) return invalid;
-  const row = toGalleryRow(values);
+  const row = toGalleryRow({ tags: '', ...values });
   if (!row) return NextResponse.json({ message: '날짜는 YYYY-MM-DD 형식이어야 합니다.' }, { status: 400 });
 
   const { data, error } = await supabaseAdmin().from(GALLERY_TABLE).insert(row).select('id').single();

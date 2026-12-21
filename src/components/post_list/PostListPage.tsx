@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import {
   getHeroPosts,
   getPostsCount,
@@ -21,12 +22,14 @@ const PostListPage = async ({ category, page = 1 }: PostListProps) => {
 
   const isAdmin = await checkPermission();
   const adminOpts = { includeUnpublished: isAdmin };
-  const [pagePosts, totalCount, heroPosts] = await Promise.all([
+  // Page 1 always exists, even when empty; a page past the end is a 404.
+  const totalCount = await getPostsCount(category, adminOpts);
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  if (safePage > totalPages) notFound();
+  const [pagePosts, heroPosts] = await Promise.all([
     getPostsLazy(category, PAGE_SIZE, offset, adminOpts),
-    getPostsCount(category, adminOpts),
     getHeroPosts(),
   ]);
-  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const basePath = category ? `/blog/${category}` : '/blog';
 
   return (

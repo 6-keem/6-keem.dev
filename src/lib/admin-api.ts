@@ -17,19 +17,23 @@ export async function requireAdmin({ recentAuth = false } = {}): Promise<NextRes
   return null;
 }
 
-// Parses a JSON body and validates it against `fields`.
-export async function readFields(req: Request, fields: FieldDef[]) {
+// Parses a JSON body and validates it against `fields` (`partial`: for updates,
+// where a missing key means unchanged).
+export async function readFields(req: Request, fields: FieldDef[], partial = false) {
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
     return { error: NextResponse.json({ message: 'Invalid JSON' }, { status: 400 }) };
   }
-  const { values, errors } = validateFields(body ?? {}, fields);
+  const { values, errors } = validateFields(body ?? {}, fields, partial);
   if (errors.length) {
     return {
       error: NextResponse.json({ message: `비어 있거나 잘못된 항목: ${errors.join(', ')}`, fields: errors }, { status: 400 }),
     };
+  }
+  if (partial && !Object.keys(values).length) {
+    return { error: NextResponse.json({ message: 'No changes' }, { status: 400 }) };
   }
   return { values };
 }

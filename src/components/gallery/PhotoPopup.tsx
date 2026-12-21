@@ -9,8 +9,10 @@ const OFFSET = 12;
 // "2024-02-14" -> "2024년 2월" / "2024年2月" / "Feb 2024"
 const formatMonth = (takenOn: string | undefined, locale: keyof typeof DATE_LOCALE) => {
     if (!takenOn) return "";
-    const date = new Date(takenOn);
-    if (Number.isNaN(date.getTime())) return "";
+    // Built from the parts and shown in UTC, so no time zone moves the month.
+    const [, y, m] = /^(\d{4})-(\d{2})/.exec(takenOn) ?? [];
+    if (!y || Number(m) < 1 || Number(m) > 12) return "";
+    const date = new Date(Date.UTC(Number(y), Number(m) - 1, 1));
     return date.toLocaleDateString(DATE_LOCALE[locale], {
         year: "numeric",
         month: locale === "en" ? "short" : "long",

@@ -15,7 +15,7 @@ export async function PATCH(req: Request, context: Context) {
   const id = parseId((await context.params).id);
   if (id === null) return notFound();
 
-  const { values, error: invalid } = await readFields(req, editableFields(GALLERY_FIELDS));
+  const { values, error: invalid } = await readFields(req, editableFields(GALLERY_FIELDS), true);
   if (invalid) return invalid;
   const row = toGalleryRow(values);
   if (!row) return NextResponse.json({ message: '날짜는 YYYY-MM-DD 형식이어야 합니다.' }, { status: 400 });

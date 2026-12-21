@@ -71,6 +71,14 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
     draftPaths.current = drafts.map((d) => d.path);
   }, [drafts]);
 
+  // A draft with details typed in is work that closing would lose.
+  const typed = drafts.some((d) => editable.some((f) => f.name !== 'taken_on' && d.values[f.name]?.trim()));
+  const { hold } = session;
+  useEffect(() => {
+    hold('gallery-draft', typed);
+    return () => hold('gallery-draft', false);
+  }, [typed, hold]);
+
   // Closing edit mode drops the drafts along with the session's changes.
   useEffect(() => {
     if (session.editing || !draftPaths.current.length) return;
