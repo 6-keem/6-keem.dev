@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { useSidebar } from '@/components/provider/SidebarProvider';
 import { editableFields, toFormValues, validateFields, type FieldDef } from '@/lib/admin-fields';
 import { adminRequest } from '@/lib/admin-client';
 import { cn } from '@/lib/utils';
@@ -74,7 +73,6 @@ let nextId = 0;
 
 function AdminEditSession({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { open: sidebarOpen } = useSidebar();
   const [editing, setEditing] = useState(false);
   const [preview, setPreview] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -186,11 +184,9 @@ function AdminEditSession({ children }: { children: ReactNode }) {
   return (
     <Context.Provider value={session}>
       {children}
-      {/* Centered on the content, which the open sidebar pushes right (see Main). */}
       <div
         className={cn(
-          'fixed right-0 bottom-6 z-40 flex justify-center px-4 transition-all duration-300 ease-in-out print:hidden',
-          sidebarOpen ? 'left-48' : 'left-0'
+          'fixed right-0 bottom-6 left-0 z-40 flex justify-center px-4 print:hidden'
         )}
       >
         {editing ? (

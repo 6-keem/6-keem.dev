@@ -1,11 +1,12 @@
 'use client';
 
 import { useScroll } from '@/components/provider/ScrollProvider';
-import { useSidebar } from '@/components/provider/SidebarProvider';
+import { useSession, signOut } from 'next-auth/react';
+import { NAV_TEXT } from '@/config/nav-text';
+import { useSiteLocale } from '@/hooks/useSiteLocale';
 import { cn } from '@/lib/utils';
 
-// TODO: set the LinkedIn profile URL; the link stays hidden until then.
-const LINKEDIN_URL: string | null = null;
+const LINKEDIN_URL = 'https://www.linkedin.com/in/6-keem/';
 
 // Filled brand marks from Bootstrap Icons (lucide-react 1.x has no brand icons).
 const GITHUB_PATH =
@@ -15,20 +16,19 @@ const LINKEDIN_PATH =
 
 const links = [
   { label: 'GitHub', href: 'https://github.com/6-keem', path: GITHUB_PATH },
-  ...(LINKEDIN_URL ? [{ label: 'LinkedIn', href: LINKEDIN_URL, path: LINKEDIN_PATH }] : []),
+  { label: 'LinkedIn', href: LINKEDIN_URL, path: LINKEDIN_PATH },
 ];
 
 export const Footer = () => {
   const { footerTopMargin } = useScroll();
-  const { open } = useSidebar();
+  const { data: session, status } = useSession();
+  const { locale } = useSiteLocale();
 
   return (
     <footer
       className={cn(
         'z-20 w-full flex items-center justify-between gap-4 px-5 py-9 text-[13px] leading-5 print:hidden',
-        'bg-[#f9fafb] text-[#8b95a1] dark:bg-[#111113] dark:text-[#71717a]',
-        'transition-[padding] duration-300 ease-in-out motion-reduce:transition-none',
-        open && 'pl-[212px]'
+        'bg-[#f9fafb] text-[#8b95a1] dark:bg-[#111113] dark:text-[#71717a]'
       )}
       style={{ marginBottom: `${footerTopMargin}px` }}
     >
@@ -36,27 +36,35 @@ export const Footer = () => {
         <strong className="block text-sm font-bold text-foreground">6-keem</strong>
         <span>© 2026 6-keem. All rights reserved.</span>
       </div>
-      <nav className="flex gap-2.5" aria-label="Social links">
-        {links.map(({ label, href, path }) => (
-          <a
-            key={label}
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={label}
-            aria-label={label}
-            className={cn(
-              'inline-flex size-9 items-center justify-center rounded-full transition-colors motion-reduce:transition-none',
-              'bg-[#b0b8c1] text-white hover:bg-[#8b95a1]',
-              'dark:bg-[#3f3f46] dark:text-[#e4e4e7] dark:hover:bg-[#52525b]'
-            )}
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-              <path d={path} />
-            </svg>
-          </a>
-        ))}
-      </nav>
+      <div className="flex items-center gap-4">
+        {/* Admin login lives at /auth and is not linked from the site. */}
+        {status !== 'loading' && session?.user && (
+          <button type="button" onClick={() => signOut({ callbackUrl: '/' })} className="text-[13px] font-semibold hover:text-foreground">
+            {NAV_TEXT[locale].logout}
+          </button>
+        )}
+        <nav className="flex gap-2.5" aria-label="Social links">
+          {links.map(({ label, href, path }) => (
+            <a
+              key={label}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={label}
+              aria-label={label}
+              className={cn(
+                'inline-flex size-9 items-center justify-center rounded-full transition-colors motion-reduce:transition-none',
+                'bg-[#b0b8c1] text-white hover:bg-[#8b95a1]',
+                'dark:bg-[#3f3f46] dark:text-[#e4e4e7] dark:hover:bg-[#52525b]'
+              )}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d={path} />
+              </svg>
+            </a>
+          ))}
+        </nav>
+      </div>
     </footer>
   );
 };
