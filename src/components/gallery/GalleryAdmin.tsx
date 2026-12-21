@@ -164,9 +164,9 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
                   onChange: (e: { target: { value: string } }) => setDraft(d.key, f.name, e.target.value),
                 };
                 return f.kind === 'textarea' ? (
-                  <Textarea key={f.name} rows={2} {...props} />
+                  <Textarea key={f.name} rows={2} className="focus-visible:ring-foreground" {...props} />
                 ) : (
-                  <Input key={f.name} type={f.kind === 'date' ? 'date' : undefined} className="h-8 dark:[color-scheme:dark]" {...props} />
+                  <Input key={f.name} type={f.kind === 'date' ? 'date' : undefined} className="h-8 focus-visible:ring-foreground dark:[color-scheme:dark]" {...props} />
                 );
               })}
               <div className="flex justify-end gap-1">

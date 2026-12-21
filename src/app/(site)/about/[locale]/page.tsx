@@ -11,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
 import { ProjectBody } from '@/components/project-detail/project-body';
 import { checkPermission } from '@/lib/auth';
 import { getResume, getResumeTrash, loc } from '@/lib/resume';
@@ -89,7 +88,7 @@ export default async function AboutPage({ params }: { params: Props }) {
 
   return (
     <EditSessionProvider isAdmin={isAdmin}>
-      <main className="container relative mx-auto scroll-my-12 overflow-auto p-6 sm:p-9 md:p-16 print:p-12 print:pt-0">
+      <main className="container relative mx-auto scroll-my-12 overflow-auto px-5 py-6 sm:p-9 md:p-16 print:p-12 print:pt-0">
         <Section className="mx-auto w-full max-w-4xl space-y-16 print:space-y-4">
           <div className="flex flex-col-reverse items-center justify-between gap-4 sm:flex-row">
             <div className="flex-1 space-y-1.5 text-center sm:text-start">
@@ -149,17 +148,10 @@ export default async function AboutPage({ params }: { params: Props }) {
             <ProfileAvatar profile={profile} locale={locale} />
           </div>
           <Section>
-            <div className="flex mx-auto">
-              <Badge
-                variant={'outline'}
-                className="py-1.5 mb-4 px-4 text-sm rounded-full bg-zinc-100 border-zinc-300 text-zinc-600 dark:text-white dark:bg-zinc-900 dark:border-zinc-700"
-              >
-                about me
-              </Badge>
-            </div>
+            <h2 className="mb-2 text-xl font-semibold">about me</h2>
             <div
               className={cn(
-                'mx-auto flex text-center text-pretty leading-8 text-muted-foreground print:text-[12px]',
+                'mx-auto flex text-start text-pretty leading-8 text-muted-foreground print:text-[12px]',
                 DATAS[locale].aboutClassName
               )}
             >
@@ -167,14 +159,7 @@ export default async function AboutPage({ params }: { params: Props }) {
             </div>
           </Section>
           <Section>
-            <div className="flex">
-              <Badge
-                variant={'outline'}
-                className="py-1.5 px-4 mb-4 text-sm rounded-full bg-zinc-100 border-zinc-300 text-zinc-600 dark:text-white dark:bg-zinc-900 dark:border-zinc-700"
-              >
-                Work Experience
-              </Badge>
-            </div>
+            <h2 className="mb-2 text-xl font-semibold">Work Experience</h2>
             <WorkList
               works={resume.work}
               points={resume.points}
@@ -195,26 +180,12 @@ export default async function AboutPage({ params }: { params: Props }) {
             </div>
           </Section>
           <Section>
-            <div className="flex">
-              <Badge
-                variant={'outline'}
-                className="py-1.5 px-4 mb-4 text-sm rounded-full bg-zinc-100 border-zinc-300 text-zinc-600 dark:text-white dark:bg-zinc-900 dark:border-zinc-700"
-              >
-                Education
-              </Badge>
-            </div>
+            <h2 className="mb-2 text-xl font-semibold">Education</h2>
             <EducationList rows={resume.education} locale={locale} />
             {sectionTools('education', '학력', { sort_order: resume.education.length })}
           </Section>
           <Section>
-            <div className="flex mx-auto">
-              <Badge
-                variant={'outline'}
-                className="py-1.5 px-4 mb-4 text-sm rounded-full bg-zinc-100 border-zinc-300 text-zinc-600 dark:text-white dark:bg-zinc-900 dark:border-zinc-700"
-              >
-                Tech Stack
-              </Badge>
-            </div>
+            <h2 className="mb-2 text-xl font-semibold">Tech Stack</h2>
             <SkillBadges rows={resume.skills} locale={locale} />
             {sectionTools('skill', '기술 스택', {
               line: resume.skills.at(-1)?.line ?? 0,
@@ -223,14 +194,7 @@ export default async function AboutPage({ params }: { params: Props }) {
           </Section>
 
           <Section className="print-force-new-page scroll-mb-16">
-            <div className="flex mx-auto">
-              <Badge
-                variant={'outline'}
-                className="py-1.5 px-4 mb-4 text-sm rounded-full bg-zinc-100 border-zinc-300 text-zinc-600 dark:text-white dark:bg-zinc-900 dark:border-zinc-700"
-              >
-                Project
-              </Badge>
-            </div>
+            <h2 className="mb-2 text-xl font-semibold">Project</h2>
             <ProjectGrid rows={projectRows} bodies={bodies} fields={PROJECT_FIELDS} locale={locale} />
             {projectTrash && (
               <SectionTools

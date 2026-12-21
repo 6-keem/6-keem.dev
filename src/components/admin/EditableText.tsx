@@ -10,11 +10,11 @@ import DateEditor from './DateEditor';
 import { htmlToMarkdown, placeCaret } from './rich-text';
 import { useEditSession } from './edit-session';
 
-const INPUT_CLASS = 'text-base font-normal text-foreground';
+const INPUT_CLASS = 'text-base font-normal text-foreground focus-visible:ring-foreground';
 // The inline textarea looks like the outlined text it replaces, so opening it
 // does not move anything.
 const TEXTAREA_CLASS =
-  'min-h-0 resize-none overflow-hidden rounded-sm border-0 bg-transparent p-0 shadow-none font-[inherit] text-[length:inherit] leading-[inherit] text-inherit md:text-[length:inherit] outline-solid outline-1 outline-offset-2 outline-primary focus-visible:outline-solid focus-visible:ring-0';
+  'min-h-0 resize-none overflow-hidden rounded-sm border-0 bg-transparent p-0 shadow-none font-[inherit] text-[length:inherit] leading-[inherit] text-inherit md:text-[length:inherit] outline-solid outline-1 outline-offset-2 outline-foreground focus-visible:outline-solid focus-visible:ring-0';
 
 type Props = {
   // Item URL the row is saved to (PATCH).
@@ -154,7 +154,7 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
           document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
         }}
         onBlur={(e) => finish(e.currentTarget)}
-        className={cn(spanClass, 'outline-primary hover:bg-transparent focus:outline-solid')}
+        className={cn(spanClass, 'outline-foreground hover:bg-transparent focus:outline-solid focus-visible:outline-foreground')}
       />
     );
   }
