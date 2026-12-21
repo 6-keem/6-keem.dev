@@ -18,15 +18,43 @@ type UploadResponse = { url: string; path: string };
 
 const DRAFT_KEY = (postId: string | null) => `editor-draft:${postId ?? 'new'}`;
 
+const EMPTY_META: PostMeta = { title: '', tags: [], desc: '', trackId: null, trackName: '', thumbnailUrl: '', category: '', isHero: false };
+
+// Field-by-field so key order never makes two equal posts look different.
+const snapshot = (m: PostMeta, c: string) =>
+  JSON.stringify([m.title, m.desc, m.category, m.tags, m.trackId, m.thumbnailUrl ?? '', !!m.isHero, c]);
+
+type Draft = { meta: PostMeta; content: string; savedAt: number };
+
+const readDraft = (key: string): Draft | null => {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Draft;
+    return parsed?.meta && typeof parsed.content === 'string' ? parsed : null;
+  } catch (e) {
+    console.error(e);
+    return null;
+  }
+};
+
 export default function WriteClient({ postId }: WriteClientProps) {
   const router = useRouter();
 
-  const [meta, setMeta] = useState<PostMeta>({ title: '', tags: [], desc: '', trackId: null, trackName: '', thumbnailUrl: '', category: '', isHero: false });
+  const [meta, setMeta] = useState<PostMeta>(EMPTY_META);
   const [content, setContent] = useState<string>(``);
 
   const metaRef = useRef(meta);
   const contentRef = useRef(content);
   const draftRestoredRef = useRef(false);
+  // Snapshot of what the server has (or the empty form); a draft is only kept when it differs.
+  const baselineRef = useRef(snapshot(EMPTY_META, ''));
+  // True while a restore offer is open, so the autosave does not overwrite the stored draft.
+  const offerPendingRef = useRef(false);
+  const publishedRef = useRef(false);
+  // Id of a post created by this editor session, so saving again updates it.
+  const createdIdRef = useRef<number | null>(null);
+  const savingRef = useRef(false);
 
   const thumb = useThumbnail();
 
@@ -90,11 +118,45 @@ export default function WriteClient({ postId }: WriteClientProps) {
         }
         const data = await res.json();
 
+        baselineRef.current = snapshot(data.meta, data.content);
+        publishedRef.current = !!data.post?.published;
         setMeta(data.meta);
         setContent(data.content);
 
         const thumbUrl = data.meta?.thumbnailUrl || data.thumbnailUrl || '';
         thumb.setThumbnailPreview?.(thumbUrl);
+
+        // Never replace the server text with a local draft on its own: offer it.
+        const draft = readDraft(DRAFT_KEY(postId));
+        if (draft && snapshot(draft.meta, draft.content) !== baselineRef.current) {
+          offerPendingRef.current = true;
+          const when = new Date(draft.savedAt).toLocaleString('ko-KR');
+          toast(`저장하지 않은 로컬 임시 글이 있어요 (${when})`, {
+            id: `draft-offer-${postId}`,
+            duration: Infinity,
+            action: {
+              label: '복원',
+              onClick: () => {
+                offerPendingRef.current = false;
+                setMeta(draft.meta);
+                setContent(draft.content);
+                thumb.setThumbnailPreview?.(draft.meta.thumbnailUrl ?? '');
+              },
+            },
+            cancel: {
+              label: '버리기',
+              onClick: () => {
+                offerPendingRef.current = false;
+                localStorage.removeItem(DRAFT_KEY(postId));
+              },
+            },
+            onDismiss: () => {
+              offerPendingRef.current = false;
+            },
+          });
+        } else if (draft) {
+          localStorage.removeItem(DRAFT_KEY(postId));
+        }
         draftRestoredRef.current = true;
       })();
       return;
@@ -113,7 +175,7 @@ export default function WriteClient({ postId }: WriteClientProps) {
               label: '버리기',
               onClick: () => {
                 localStorage.removeItem(DRAFT_KEY(null));
-                setMeta({ title: '', tags: [], desc: '', trackId: null, trackName: '', thumbnailUrl: '', category: '', isHero: false });
+                setMeta(EMPTY_META);
                 setContent('');
                 thumb.setThumbnailPreview?.('');
               },
@@ -129,9 +191,13 @@ export default function WriteClient({ postId }: WriteClientProps) {
   }, [postId]);
 
   useEffect(() => {
-    if (!draftRestoredRef.current) return;
+    if (!draftRestoredRef.current || offerPendingRef.current) return;
     const handle = setTimeout(() => {
       try {
+        if (snapshot(meta, content) === baselineRef.current) {
+          localStorage.removeItem(DRAFT_KEY(postId));
+          return;
+        }
         localStorage.setItem(
           DRAFT_KEY(postId),
           JSON.stringify({ meta, content, savedAt: Date.now() })
@@ -202,37 +268,57 @@ export default function WriteClient({ postId }: WriteClientProps) {
       form.append('content', c);
       form.append('published', String(published));
 
-      const url = postId ? `/api/admin/posts/${postId}` : '/api/admin/posts';
-      const method = postId ? 'PATCH' : 'POST';
-
-      const res = await fetch(url, { method, body: form });
-      if (!res.ok) {
-        console.error(await res.text());
-        toast.error(postId ? '게시글 저장(수정)이 실패했어요' : '게시글 저장이 실패했어요');
-        return false;
-      }
-
+      if (savingRef.current) return false;
+      savingRef.current = true;
       try {
-        localStorage.removeItem(DRAFT_KEY(postId));
-      } catch (e) {
-        console.error(e);
-      }
+        const id = postId ?? (createdIdRef.current !== null ? String(createdIdRef.current) : null);
+        const url = id ? `/api/admin/posts/${id}` : '/api/admin/posts';
+        const method = id ? 'PATCH' : 'POST';
 
-      toast.success(published ? (postId ? '수정 완료!' : '게시 완료!') : '임시저장 완료!');
-      return true;
+        const res = await fetch(url, { method, body: form });
+        if (!res.ok) {
+          const err = await res.json().catch(() => null);
+          console.error(err);
+          toast.error(err?.message ?? (id ? '게시글 저장(수정)이 실패했어요' : '게시글 저장이 실패했어요'));
+          return false;
+        }
+
+        if (!id) {
+          const json = await res.json().catch(() => null);
+          createdIdRef.current = json?.data?.post?.id ?? null;
+        }
+        publishedRef.current = published;
+        baselineRef.current = snapshot(m, c);
+
+        try {
+          localStorage.removeItem(DRAFT_KEY(postId));
+        } catch (e) {
+          console.error(e);
+        }
+
+        toast.success(published ? (id ? '수정 완료!' : '게시 완료!') : '임시저장 완료!');
+        return true;
+      } finally {
+        savingRef.current = false;
+      }
     },
     [postId]
   );
 
-  useEffect(() => {
-    const id = setInterval(() => {
-      if (metaRef.current.title.length === 0 || metaRef.current.thumbnailUrl?.length === 0) return;
-      const ok = save(false, { meta: metaRef.current, content: contentRef.current });
-      if (!ok) toast.error('자동 저장에 실패했습니다.');
-    }, 1000 * 60);
+  const hasUnsavedChanges = () => snapshot(metaRef.current, contentRef.current) !== baselineRef.current;
 
-    return () => clearInterval(id);
-  }, [save]);
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedChanges()) e.preventDefault();
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
+
+  const onExit = () => {
+    if (hasUnsavedChanges() && !window.confirm('저장하지 않은 변경사항이 있어요. 나갈까요?\n(작성 중인 내용은 이 브라우저에 임시 보관돼요)')) return;
+    router.push('/');
+  };
 
   const [publishOpen, setPublishOpen] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -253,6 +339,13 @@ export default function WriteClient({ postId }: WriteClientProps) {
   };
 
   const onTempSave = async () => {
+    // Saving as a draft takes a live post offline, so make that an explicit choice.
+    if ((postId || createdIdRef.current !== null) && publishedRef.current) {
+      const ok = window.confirm(
+        '이미 게시된 글이에요. 임시저장하면 비공개로 전환되어 방문자에게 보이지 않아요.\n계속할까요? (공개 상태로 수정을 반영하려면 취소하고 게시 버튼을 눌러 주세요)'
+      );
+      if (!ok) return;
+    }
     const ok = await save(false);
     if (ok) router.push('/');
   };
@@ -283,7 +376,7 @@ export default function WriteClient({ postId }: WriteClientProps) {
           onFiles={onThumbnailFiles}
           clearThumbnail={clearThumbnail}
           onPublish={onPublish}
-          onExit={() => router.push('/')}
+          onExit={onExit}
           onTempSave={onTempSave}
           onInsertImage={onInsertImage}
         />
