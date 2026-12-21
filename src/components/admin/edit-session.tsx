@@ -194,16 +194,16 @@ function AdminEditSession({ children }: { children: ReactNode }) {
         )}
       >
         {editing ? (
-          <div className="flex items-center gap-3 rounded-full border bg-background/95 py-1.5 pl-5 pr-1.5 text-sm shadow-lg backdrop-blur-sm">
+          <div className="flex h-[58px] items-center gap-2 rounded-full border bg-background/95 pl-4 pr-1.5 text-sm md:gap-3 md:pl-5 shadow-lg backdrop-blur-sm">
             <span className="tabular-nums text-muted-foreground">변경 {count}개</span>
             <div className="flex items-center gap-2">
               <Switch id="edit-preview" checked={preview} onCheckedChange={setPreview} />
               <Label htmlFor="edit-preview">미리보기</Label>
             </div>
-            <Button size="sm" variant="ghost" className="rounded-full" disabled={saving} onClick={close}>
+            <Button size="sm" variant="ghost" className="h-11 rounded-full px-4 md:h-8 md:px-3" disabled={saving} onClick={close}>
               {count ? '취소' : '닫기'}
             </Button>
-            <Button size="sm" className="rounded-full" disabled={saving || !count} onClick={() => save()}>
+            <Button size="sm" className="h-11 rounded-full px-5 md:h-8 md:px-3" disabled={saving || !count} onClick={() => save()}>
               {saving ? '저장 중...' : '저장'}
             </Button>
           </div>
