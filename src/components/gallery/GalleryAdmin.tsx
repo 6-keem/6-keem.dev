@@ -137,7 +137,7 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
   return (
     <div className="mb-16 space-y-6">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">사진 {items.length}장 · 글자를 눌러 수정</p>
+        <p className="text-sm text-muted-foreground">사진 {items.length}장</p>
         <input
           ref={fileRef}
           type="file"
@@ -146,7 +146,7 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
           className="hidden"
           onChange={(e) => onFiles(e.target.files)}
         />
-        <Button size="sm" variant="outline" disabled={uploading} onClick={() => fileRef.current?.click()}>
+        <Button size="sm" className="rounded-full" disabled={uploading} onClick={() => fileRef.current?.click()}>
           <Upload /> {uploading ? '업로드 중...' : '사진 업로드'}
         </Button>
       </div>

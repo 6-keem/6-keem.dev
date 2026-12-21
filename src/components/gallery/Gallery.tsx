@@ -30,6 +30,7 @@ const applyPending = (photoList: Photo[], session: ReturnType<typeof useEditSess
         thumbnail: c.values.thumbnail,
         title: c.values.title ?? "",
         location: c.values.location ?? "",
+        takenOn: c.values.taken_on,
         tags: splitTags(c.values.tags ?? ""),
     })),
     ...photoList
@@ -38,9 +39,10 @@ const applyPending = (photoList: Photo[], session: ReturnType<typeof useEditSess
             const row = session.read(`${GALLERY_ENDPOINT}/${p.id}`, {
                 title: p.title,
                 location: p.location,
+                taken_on: p.takenOn ?? "",
                 tags: p.tags.join(", "),
             });
-            return { ...p, title: String(row.title), location: String(row.location), tags: splitTags(String(row.tags)) };
+            return { ...p, title: String(row.title), location: String(row.location), takenOn: String(row.taken_on) || undefined, tags: splitTags(String(row.tags)) };
         }),
 ];
 
@@ -72,8 +74,8 @@ export const Gallery = ({ photoList: savedList, admin }: { photoList: Photo[]; a
     }, [photoList, currentLocation]);
 
     return (
-        <section className="mx-auto mt-12 w-full px-2 sm:px-4 md:px-8 lg:px-12 xl:px-16">
-            <GalleryHeader location={currentLocation} />
+        <section className="mx-auto mt-12 w-full px-5 md:px-8 lg:px-12 xl:px-16">
+            <GalleryHeader />
             {admin}
             {!session.chrome && <GalleryContent photoList={selectedPhotoList} />}
         </section>
