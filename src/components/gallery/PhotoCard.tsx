@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Photo } from "@/config/types";
 import { PhotoPopup } from "./PhotoPopup";
-import Image from "next/image";
+import OptimizedImage from "@/components/common/OptimizedImage";
 
 export const PhotoCard = ({ photo }: { photo: Photo; isVisible: boolean }) => {
     const [isModalOpen, setModalOpen] = useState(false);
@@ -39,9 +39,12 @@ export const PhotoCard = ({ photo }: { photo: Photo; isVisible: boolean }) => {
                         style={{ cursor: "pointer" }}
                     ></div>
                     {shouldRender && (
-                        <img
+                        <OptimizedImage
                             src={photo.thumbnail}
                             alt={photo.title}
+                            width={0}
+                            height={0}
+                            sizes="(max-width: 640px) calc(100vw - 40px), (max-width: 768px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw"
                             style={{
                                 width: "100%",
                                 height: "auto",

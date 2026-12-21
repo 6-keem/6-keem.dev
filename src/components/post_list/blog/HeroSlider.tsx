@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Post } from '@/config/types';
+import OptimizedImage from '@/components/common/OptimizedImage';
 import ScrollTopLink from '@/components/common/ScrollTopLink';
 import { useNavigateAndScrollTop } from '@/lib/smooth-navigate';
 
@@ -52,12 +53,16 @@ export default function HeroSlider({ posts }: { posts: Post[] }) {
           </div>
           <div
             key={`img-${index}`}
-            className={`mb-5 min-[704px]:mb-0 min-[704px]:col-start-2 min-[704px]:row-start-1 min-[704px]:row-span-3 w-full h-[303px] rounded-2xl overflow-hidden bg-muted animate-in fade-in duration-1000 ${slideClass}`}
+            className={`mb-5 min-[704px]:mb-0 min-[704px]:col-start-2 min-[704px]:row-start-1 min-[704px]:row-span-3 relative w-full h-[303px] rounded-2xl overflow-hidden bg-muted animate-in fade-in duration-1000 ${slideClass}`}
           >
             {current.thumbnail && (
-              <img
+              <OptimizedImage
                 src={current.thumbnail}
                 alt={current.title}
+                fill
+                sizes="(min-width: 704px) 368px, calc(100vw - 40px)"
+                preload={index === 0}
+                fetchPriority={index === 0 ? 'high' : undefined}
                 className="w-full h-full object-cover transition-transform duration-300 group-hover/hero:scale-[1.12]"
               />
             )}
