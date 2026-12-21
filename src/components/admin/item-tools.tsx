@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import type { Locale } from '@/config/types';
-import { localizedKey, type FieldDef } from '@/lib/admin-fields';
+import { localeFields, type FieldDef } from '@/lib/admin-fields';
 import { adminRequest } from '@/lib/admin-client';
 import { cn } from '@/lib/utils';
 import { useEditSession } from './edit-session';
@@ -31,8 +31,7 @@ export type ListItem = {
 const num = (v: unknown, empty = 0) => (v == null || v === '' ? empty : Number(v));
 
 // Order of the lists sorted by sort_order, id (new items have no id yet: last).
-export const bySortOrder = (a: Row, b: Row) =>
-  num(a.sort_order) - num(b.sort_order) || num(a.id, Infinity) - num(b.id, Infinity);
+export const bySortOrder = (a: Row, b: Row) => num(a.sort_order) - num(b.sort_order) || num(a.id, Infinity) - num(b.id, Infinity);
 
 // Saved rows of `endpoint` (item URL `${endpoint}/${id}`) with their pending
 // edits, plus the pending new items, in `order`. Items staged for deletion are
@@ -48,15 +47,6 @@ export function useItems(endpoint: string, rows: Row[], order: (a: Row, b: Row) 
   ];
   return items.filter((i) => session.chrome || !i.removed).sort((a, b) => order(a.value, b.value));
 }
-
-// The fields as edited on one locale's page: a localized field becomes the
-// single (required) field of that locale.
-const localeFields = (fields: FieldDef[], locale: Locale): FieldDef[] =>
-  fields.map((f) =>
-    f.localized
-      ? { ...f, name: localizedKey(f.name, locale), label: `${f.label} (${locale.toUpperCase()})`, localized: false, required: true }
-      : f
-  );
 
 // Item buttons: a muted icon with no border or fill until hovered.
 const iconButton = 'size-6 rounded-full text-muted-foreground';
@@ -99,13 +89,13 @@ export function ItemTools({ url, row, fields, title, locale, removable = true, l
   if (!session.chrome) return null;
 
   const removed = session.isRemoved(url);
-  const editable = !url.startsWith('new:') && !removed;
+  const editable = !removed;
 
   return (
     <span className={cn('relative inline-flex shrink-0 items-center gap-1 print:hidden', className)}>
       {label !== undefined &&
         (editable ? (
-          <button type="button" aria-label={`${title} 수정`} className="hover:underline" onClick={() => setOpen(true)}>
+          <button type="button" data-edit={url} aria-label={`${title} 수정`} className="hover:underline" onClick={() => setOpen(true)}>
             {label}
           </button>
         ) : (
@@ -115,9 +105,11 @@ export function ItemTools({ url, row, fields, title, locale, removable = true, l
         <Button
           size="icon"
           variant="ghost"
+          data-edit={url}
           className={cn(
             iconButton,
-            removable && 'absolute right-full opacity-0 focus-visible:opacity-100 group-focus-within/item:opacity-100 group-hover/item:opacity-100'
+            removable &&
+              'absolute right-full size-4 opacity-0 [&_svg]:size-3 focus-visible:opacity-100 group-focus-within/item:opacity-100 group-hover/item:opacity-100'
           )}
           aria-label={`${title} 수정`}
           onClick={() => setOpen(true)}
@@ -182,7 +174,7 @@ export function SectionTools({ title, endpoint, fields, labelKey, trash, initial
       <AddItemSheet
         endpoint={endpoint}
         fields={fields}
-        title={`${title} 추가`}
+        name={title}
         initial={initial}
         className={cn(sectionButton, 'border-dashed border-muted-foreground/60 bg-transparent')}
       />

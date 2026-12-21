@@ -4,18 +4,29 @@
 // deleted items). Visitors get the same markup, rendered on the server; edit
 // controls only show in edit mode.
 import { useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
 import { GlobeIcon, Link2, MailIcon, Plus } from 'lucide-react';
 import type { Locale } from '@/config/types';
-import { localizedKey, type FieldDef } from '@/lib/admin-fields';
+import { LOCALES, localizedKey, toFormValues, type FieldDef } from '@/lib/admin-fields';
 import type { ProjectRow } from '@/lib/project';
 import { month, presentLang, toProject } from '@/lib/project-view';
-import { PROFILE_FIELDS, RESUME_SECTIONS, SKILL_GROUPS } from '@/lib/resume-sections';
-import type { ResumeEducation, ResumeProfile, ResumeSkill, ResumeSocial, ResumeWork, ResumeWorkPoint } from '@/lib/resume';
+import { PROFILE_FIELDS, PROFILE_URL, RESUME_SECTIONS, SKILL_GROUPS } from '@/lib/resume-sections';
+import type {
+  ResumeAward,
+  ResumeCertification,
+  ResumeEducation,
+  ResumeLanguage,
+  ResumeProfile,
+  ResumeSkill,
+  ResumeSocial,
+  ResumeWork,
+  ResumeWorkPoint,
+} from '@/lib/resume';
 import { cn } from '@/lib/utils';
 import AddItemSheet from '@/components/admin/AddItemSheet';
-import { useEditSession } from '@/components/admin/edit-session';
-import EditableText from '@/components/admin/EditableText';
+import { openField, useEditSession } from '@/components/admin/edit-session';
+import EditableText, { isComposing } from '@/components/admin/EditableText';
 import { bySortOrder, ItemTools, RemoveButton, useItems, type ListItem } from '@/components/admin/item-tools';
 import { SOCIAL_ICONS } from '@/components/about/social-icons';
 import CopyLinkButton from '@/components/common/CopyLinkButton';
@@ -24,32 +35,38 @@ import { Button } from '@/components/ui/button';
 import * as D from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 
-const PROFILE_URL = '/api/admin/resume/profile';
 const RESUME_URL = '/api/admin/resume';
 const PROJECTS_URL = '/api/admin/projects';
 
 const TEXT = {
-  ko: { email: '이메일', link: '링크', more: '더 보기' },
-  en: { email: 'Email', link: 'Link', more: 'More' },
-  jp: { email: 'メール', link: 'リンク', more: 'もっと見る' },
+  ko: { email: '이메일', link: '링크', more: '더 보기', gpa: '학점', award: '수상' },
+  en: { email: 'Email', link: 'Link', more: 'More', gpa: 'GPA', award: 'Award' },
+  jp: { email: 'メール', link: 'リンク', more: 'もっと見る', gpa: 'GPA', award: '受賞' },
 } satisfies Record<Locale, Record<string, string>>;
 
 const str = (v: unknown) => (v == null ? '' : String(v));
+
+// The language to show: the one being edited, or the page's.
+const useLocale = (pageLocale: Locale) => useEditSession().locale ?? pageLocale;
+
+// Server-rendered project bodies (MDX) by language and project id: only the
+// page's language for visitors, every language for the admin.
+export type ProjectBodies = Partial<Record<Locale, Record<number, ReactNode>>>;
 
 type TextProps = {
   item: ListItem;
   fields: FieldDef[];
   field: string;
   placeholder?: string;
+  onEnter?: () => void;
+  onEmpty?: () => void;
   className?: string;
   // Shown in place of the raw value (e.g. a formatted month).
   children?: ReactNode;
 };
 
-// Text of `key`: editable in place for a saved item, plain for a new one (it
-// has no URL to save edits to until it exists).
+// Text of `key`, editable in place.
 function Text({ item, fields, field, children, ...props }: TextProps) {
-  if (item.pending) return children ?? str(item.value[field]);
   return (
     <EditableText url={item.url} fields={fields} row={item.row} field={field} quiet {...props}>
       {children}
@@ -103,7 +120,7 @@ function Period({ item, fields, start, end, locale, format = (v) => v }: PeriodP
   const present = presentLang[locale];
   const from = format(str(item.value[start]));
   const to = str(item.value[end]) ? format(str(item.value[end])) : present;
-  if (!session.chrome || item.pending) {
+  if (!session.chrome) {
     return (
       <div className={LABEL}>
         {from} - {to}
@@ -125,7 +142,6 @@ function Period({ item, fields, start, end, locale, format = (v) => v }: PeriodP
 
 // Edit mode: the item's link as a labelled line under its text.
 function LinkField({ item, fields, className }: { item: ListItem; fields: FieldDef[]; className?: string }) {
-  if (item.pending) return null;
   return (
     <div className={cn('mt-1 flex items-start gap-2 text-[13px] text-muted-foreground', className)}>
       <span className="w-10 flex-none py-1.5">링크</span>
@@ -138,10 +154,51 @@ function LinkField({ item, fields, className }: { item: ListItem; fields: FieldD
   );
 }
 
+// Adds lines to a list of one-line items (work points, awards) in place: the
+// new line opens empty, and is dropped again if it is left empty.
+function useLines(section: 'work-point' | 'education-award', fields: FieldDef[], name: string, locale: Locale) {
+  const session = useEditSession();
+  const key = localizedKey('text', locale);
+  // `after`: the line to add below. Lines with the same order keep the order
+  // they were added in.
+  const add = (parent: Record<string, unknown>, after?: ListItem) => {
+    let id = '';
+    // Rendered at once, so that the focus stays in the tap that asked for it
+    // (phones only open the keyboard then).
+    flushSync(() => {
+      const sort_order = after ? str(after.value.sort_order) : '0';
+      id = session.create(`${RESUME_URL}/${section}`, fields, { ...toFormValues(fields, parent), sort_order }, name);
+    });
+    openField(id, key);
+  };
+  // Props of a line's text.
+  const line = (item: ListItem, parent: Record<string, unknown>) => ({
+    onEnter: () => add(parent, item),
+    onEmpty: () => {
+      const blank = !fields.some((f) => f.localized && LOCALES.some((l) => str(item.value[localizedKey(f.name, l)]).trim()));
+      if (item.pending && blank) session.setRemoved(item.url, true);
+    },
+  });
+  return { key, add, line };
+}
+
+// Quiet text button that ends such a list.
+function AddLine({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="-mx-2 block min-h-8 rounded-sm px-2 py-1.5 text-left text-sm text-muted-foreground opacity-55 outline-foreground hover:bg-secondary hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-1 print:hidden"
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function ProfileHeader({
   profile,
   socials,
-  locale,
+  locale: pageLocale,
   children,
 }: {
   profile: ResumeProfile;
@@ -151,6 +208,7 @@ export function ProfileHeader({
   children?: ReactNode;
 }) {
   const session = useEditSession();
+  const locale = useLocale(pageLocale);
   const value = session.read(PROFILE_URL, profile);
   const text = (name: string) => str(value[localizedKey(name, locale)]);
   const field = (name: string, className?: string) => (
@@ -273,7 +331,8 @@ function EmailLink({ profile, locale }: { profile: ResumeProfile; locale: Locale
   );
 }
 
-export function ProfileSummary({ profile, locale }: { profile: ResumeProfile; locale: Locale }) {
+export function ProfileSummary({ profile, locale: pageLocale }: { profile: ResumeProfile; locale: Locale }) {
+  const locale = useLocale(pageLocale);
   const session = useEditSession();
   const field = localizedKey('summary', locale);
   const markdown = (
@@ -309,18 +368,20 @@ type WorkListProps = {
   works: ResumeWork[];
   points: ResumeWorkPoint[];
   projects: ProjectRow[];
-  // Server-rendered project bodies (MDX) by project id.
-  bodies: Record<number, ReactNode>;
+  bodies: ProjectBodies;
   pointFields: FieldDef[];
   locale: Locale;
 };
 
-export function WorkList({ works, points, projects, bodies, pointFields, locale }: WorkListProps) {
+export function WorkList({ works, points, projects, bodies, pointFields, locale: pageLocale }: WorkListProps) {
+  const locale = useLocale(pageLocale);
   const session = useEditSession();
   const { fields } = RESUME_SECTIONS.work;
   const workItems = useItems(`${RESUME_URL}/work`, works, bySortOrder);
   const pointItems = useItems(`${RESUME_URL}/work-point`, points, bySortOrder);
   const projectValues = projects.map((row) => session.read(`${PROJECTS_URL}/${row.id}`, row) as ProjectRow);
+
+  const lines = useLines('work-point', pointFields, '경력 세부 항목', locale);
 
   const point = (item: ListItem) => {
     const text = str(item.value[localizedKey('text', locale)]);
@@ -328,17 +389,17 @@ export function WorkList({ works, points, projects, bodies, pointFields, locale 
       return (
         <li key={item.url} className={cn(ITEM, removedClass(item))}>
           <div className="min-w-0 flex-1">
-            <Text item={item} fields={pointFields} field={localizedKey('text', locale)} />
+            <Text item={item} fields={pointFields} field={lines.key} {...lines.line(item, { work_id: item.value.work_id })} />
           </div>
           <ItemTools url={item.url} row={item.row} fields={pointFields} title="세부 항목" locale={locale} className="mt-1.5" />
         </li>
       );
     }
     const project = item.value.project_slug ? projectValues.find((p) => p.slug === item.value.project_slug) : undefined;
-    if (!project || !bodies[project.id]) return <li key={item.url}>{text}</li>;
+    if (!project || !bodies[locale]?.[project.id]) return <li key={item.url}>{text}</li>;
     return (
       <li key={item.url}>
-        <ProjectDialog project={project} title={text} body={bodies[project.id]} locale={locale}>
+        <ProjectDialog project={project} title={text} body={bodies[locale]?.[project.id]} locale={locale}>
           <D.DialogTrigger className="text-left underline underline-offset-4 hover:text-foreground">{text}</D.DialogTrigger>
         </ProjectDialog>
       </li>
@@ -373,6 +434,9 @@ export function WorkList({ works, points, projects, bodies, pointFields, locale 
             <ItemTools url={work.url} row={work.row} fields={fields} title="경력" locale={locale} className="mt-2" />
           </div>
           {workPoints.length > 0 && <ul className={cn(BODY, !session.chrome && 'mt-0.5 space-y-0.5')}>{workPoints.map(point)}</ul>}
+          {session.chrome && !work.pending && (
+            <AddLine onClick={() => lines.add({ work_id: work.value.id }, workPoints.at(-1))}>+ 항목 추가</AddLine>
+          )}
           {session.chrome && <LinkField item={work} fields={fields} className="mr-11" />}
         </div>
       </div>
@@ -380,31 +444,175 @@ export function WorkList({ works, points, projects, bodies, pointFields, locale 
   });
 }
 
-export function EducationList({ rows, locale }: { rows: ResumeEducation[]; locale: Locale }) {
+type EducationListProps = {
+  rows: ResumeEducation[];
+  awards: ResumeAward[];
+  awardFields: FieldDef[];
+  locale: Locale;
+};
+
+export function EducationList({ rows, awards, awardFields, locale: pageLocale }: EducationListProps) {
+  const session = useEditSession();
+  const locale = useLocale(pageLocale);
+  const text = TEXT[locale];
   const { fields } = RESUME_SECTIONS.education;
   const items = useItems(`${RESUME_URL}/education`, rows, bySortOrder);
-  return items.map((item) => (
-    <div key={item.url} className={cn(ROW, removedClass(item))}>
-      <Period item={item} fields={fields} start="start_date" end="end_date" locale={locale} />
-      <div className={cn(CONTENT, ITEM)}>
+  const awardItems = useItems(`${RESUME_URL}/education-award`, awards, bySortOrder);
+  const lines = useLines('education-award', awardFields, '수상', locale);
+
+  const gpa = (item: ListItem) => {
+    const value = str(item.value.gpa);
+    if (!session.chrome) return value && `${text.gpa} ${value}`;
+    return (
+      <div className={ITEM}>
         <div className="min-w-0 flex-1">
-          <h3 className={TITLE}>
-            <Text item={item} fields={fields} field={localizedKey('school', locale)} />
-          </h3>
+          <Text item={item} fields={fields} field="gpa" placeholder="학점 추가">
+            {text.gpa} {value}
+          </Text>
+        </div>
+        {value && (
+          <span className="mt-1.5 inline-flex">
+            <RemoveButton label="학점" onClick={() => session.setField(item.url, fields, item.row, 'gpa', '')} />
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  const award = (item: ListItem) => {
+    if (!session.chrome) {
+      return (
+        <li key={item.url}>
+          {text.award} · {str(item.value[lines.key])}
+        </li>
+      );
+    }
+    return (
+      <li key={item.url} className={cn(ITEM, removedClass(item))}>
+        <div className="min-w-0 flex-1">
+          <Text item={item} fields={awardFields} field={lines.key} {...lines.line(item, { education_id: item.value.education_id })}>
+            {text.award} · {str(item.value[lines.key])}
+          </Text>
+        </div>
+        <ItemTools url={item.url} row={item.row} fields={awardFields} title="수상" locale={locale} className="mt-1.5" />
+      </li>
+    );
+  };
+
+  return items.map((item) => {
+    const itemAwards = item.pending ? [] : awardItems.filter((a) => str(a.value.education_id) === str(item.value.id));
+    return (
+      <div key={item.url} className={cn(ROW, removedClass(item))}>
+        <Period item={item} fields={fields} start="start_date" end="end_date" locale={locale} />
+        <div className={CONTENT}>
+          <div className={ITEM}>
+            <div className="min-w-0 flex-1">
+              <h3 className={TITLE}>
+                <Text item={item} fields={fields} field={localizedKey('school', locale)} />
+              </h3>
+              <div className={BODY}>
+                <Text item={item} fields={fields} field={localizedKey('degree', locale)} />
+              </div>
+            </div>
+            <ItemTools url={item.url} row={item.row} fields={fields} title="학력" locale={locale} className="mt-2" />
+          </div>
           <div className={BODY}>
-            <Text item={item} fields={fields} field={localizedKey('degree', locale)} />
+            {gpa(item)}
+            {itemAwards.length > 0 && <ul>{itemAwards.map(award)}</ul>}
+            {session.chrome && !item.pending && (
+              <AddLine onClick={() => lines.add({ education_id: item.value.id }, itemAwards.at(-1))}>수상 추가</AddLine>
+            )}
           </div>
         </div>
-        <ItemTools url={item.url} row={item.row} fields={fields} title="학력" locale={locale} className="mt-2" />
       </div>
-    </div>
-  ));
+    );
+  });
+}
+
+type SectionProps = {
+  title: string;
+  children: ReactNode;
+};
+
+export function Section({ title, children }: SectionProps) {
+  return (
+    <section className="mt-14 print:mt-4">
+      <h2 className="mb-2 text-lg font-bold print:mb-0">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+type OptionalSectionProps<T> = {
+  rows: T[];
+  locale: Locale;
+  // Edit-mode add/trash buttons.
+  children: ReactNode;
+};
+
+// Hidden while it is empty, except in edit mode, where items are added.
+export function CertificationSection({ rows, locale: pageLocale, children }: OptionalSectionProps<ResumeCertification>) {
+  const session = useEditSession();
+  const locale = useLocale(pageLocale);
+  const { fields } = RESUME_SECTIONS.certification;
+  const items = useItems(`${RESUME_URL}/certification`, rows, bySortOrder);
+  if (!items.length && !session.chrome) return null;
+  return (
+    <Section title="Certifications">
+      {items.map((item) => (
+        <div key={item.url} className={cn(ROW, removedClass(item))}>
+          <div className={LABEL}>
+            <Text item={item} fields={fields} field="issued_date" />
+          </div>
+          <div className={cn(CONTENT, ITEM)}>
+            <div className="min-w-0 flex-1">
+              <h3 className={TITLE}>
+                <Text item={item} fields={fields} field={localizedKey('name', locale)} />
+              </h3>
+              <div className={BODY}>
+                <Text item={item} fields={fields} field={localizedKey('issuer', locale)} />
+              </div>
+            </div>
+            <ItemTools url={item.url} row={item.row} fields={fields} title="자격증" locale={locale} className="mt-2" />
+          </div>
+        </div>
+      ))}
+      {children}
+    </Section>
+  );
+}
+
+export function LanguageSection({ rows, locale: pageLocale, children }: OptionalSectionProps<ResumeLanguage>) {
+  const session = useEditSession();
+  const locale = useLocale(pageLocale);
+  const { fields } = RESUME_SECTIONS.language;
+  const items = useItems(`${RESUME_URL}/language`, rows, bySortOrder);
+  if (!items.length && !session.chrome) return null;
+  return (
+    <Section title="Languages">
+      {items.map((item) => (
+        <div key={item.url} className={cn(ROW, removedClass(item))}>
+          <div className={LABEL}>
+            <Text item={item} fields={fields} field={localizedKey('name', locale)} />
+          </div>
+          <div className={cn(CONTENT, ITEM)}>
+            <div className="min-w-0 flex-1 text-sm/6">
+              <Text item={item} fields={fields} field={localizedKey('level', locale)} />
+            </div>
+            <ItemTools url={item.url} row={item.row} fields={fields} title="언어" locale={locale} className="mt-2" />
+          </div>
+        </div>
+      ))}
+      {children}
+    </Section>
+  );
 }
 
 const bySkillLine = (a: Record<string, unknown>, b: Record<string, unknown>) =>
   Number(a.line ?? 0) - Number(b.line ?? 0) || bySortOrder(a, b);
 
-export function SkillList({ rows, locale }: { rows: ResumeSkill[]; locale: Locale }) {
+export function SkillList({ rows, locale: pageLocale }: { rows: ResumeSkill[]; locale: Locale }) {
+  const locale = useLocale(pageLocale);
   const session = useEditSession();
   const { fields } = RESUME_SECTIONS.skill;
   const endpoint = `${RESUME_URL}/skill`;
@@ -432,7 +640,7 @@ export function SkillList({ rows, locale }: { rows: ResumeSkill[]; locale: Local
               <AddItemSheet
                 endpoint={endpoint}
                 fields={fields}
-                title="기술 스택 추가"
+                name="기술 스택"
                 label="태그"
                 initial={{ line, sort_order: Number(group.at(-1)?.value.sort_order ?? 0) + 1 }}
                 className={ADD_CHIP}
@@ -489,6 +697,7 @@ function TagChips({ item, fields, locale }: { item: ListItem; fields: FieldDef[]
           className="h-8 w-28 rounded-full border bg-transparent px-3 text-xs outline-none focus:border-foreground pointer-coarse:text-base"
           onBlur={(e) => add(e.currentTarget.value)}
           onKeyDown={(e) => {
+            if (isComposing(e)) return;
             if (e.key === 'Enter') add(e.currentTarget.value);
             if (e.key === 'Escape') setAdding(false);
           }}
@@ -533,13 +742,13 @@ const PROJECT_LIMIT = 4;
 
 type ProjectListProps = {
   rows: ProjectRow[];
-  // Server-rendered project bodies (MDX) by project id.
-  bodies: Record<number, ReactNode>;
+  bodies: ProjectBodies;
   fields: FieldDef[];
   locale: Locale;
 };
 
-export function ProjectList({ rows, bodies, fields, locale }: ProjectListProps) {
+export function ProjectList({ rows, bodies, fields, locale: pageLocale }: ProjectListProps) {
+  const locale = useLocale(pageLocale);
   const session = useEditSession();
   const items = useItems(PROJECTS_URL, rows, byStartMonth);
   const [all, setAll] = useState(false);
@@ -576,7 +785,7 @@ export function ProjectList({ rows, bodies, fields, locale }: ProjectListProps) 
                       <Text item={item} fields={fields} field={localizedKey('description', locale)} />
                     </div>
                     <div className="mt-2">
-                      {item.pending ? <Dots items={splitTags(project.tags)} /> : <TagChips item={item} fields={fields} locale={locale} />}
+                      <TagChips item={item} fields={fields} locale={locale} />
                     </div>
                     <LinkField item={item} fields={fields} />
                   </div>
@@ -586,7 +795,7 @@ export function ProjectList({ rows, bodies, fields, locale }: ProjectListProps) 
             );
           }
           // A new project's body is rendered on the server once it is saved.
-          const body = item.pending ? null : bodies[item.row.id as number];
+          const body = item.pending ? null : bodies[locale]?.[item.row.id as number];
           return (
             // Print shows every project.
             <div key={item.url} className={cn(ROW, 'group relative', !all && i >= PROJECT_LIMIT && 'hidden print:flex')}>

@@ -29,6 +29,15 @@ export const isIsoDate = (s: string) =>
 
 export const localizedKey = (name: string, locale: Locale) => `${name}_${locale}`;
 
+// `fields` as edited in one language: a localized field becomes the single
+// (required) field of that locale.
+export const localeFields = (fields: FieldDef[], locale: Locale): FieldDef[] =>
+  fields.map((f) =>
+    f.localized
+      ? { ...f, name: localizedKey(f.name, locale), label: `${f.label} (${locale.toUpperCase()})`, localized: false, required: true }
+      : f
+  );
+
 // Fields an update (PATCH) may change.
 export const editableFields = (fields: FieldDef[]) => fields.filter((f) => !f.readOnly);
 
@@ -59,6 +68,10 @@ export function validateFields(input: Record<string, unknown>, fields: FieldDef[
       }
       continue;
     }
+
+    // An editor tab opened before a deploy does not know newer fields: leave
+    // what is stored alone instead of clearing it.
+    if (!f.required && input[f.name] === undefined) continue;
 
     const raw = String(input[f.name] ?? '').trim();
     if (!raw) {
