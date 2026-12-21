@@ -176,7 +176,7 @@ export function WorkList({ works, points, projects, bodies, pointFields, locale 
               <Text item={work} fields={fields} field={localizedKey('description', locale)} />
             </CardDescription>
 
-            <h4 className="mt-7 font-semibold  leading-none print:text-[12px]">
+            <h4 className="mt-7 border-t pt-4 font-semibold leading-none print:text-[12px]">
               <Text item={work} fields={fields} field={localizedKey('title', locale)} />
             </h4>
             {workPoints.length > 0 && <ul className="mt-4 list-disc space-y-2 text-sm">{workPoints.map(point)}</ul>}
