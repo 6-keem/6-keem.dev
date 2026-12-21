@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { LOCALES, localizedKey, toFormValues, validateFields, type FieldDef } from '@/lib/admin-fields';
+import { toFormValues, validateFields, type FieldDef } from '@/lib/admin-fields';
 
 type Props = {
   open: boolean;
@@ -22,8 +22,8 @@ type Props = {
 const selectClass =
   'flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring';
 
-// Side sheet with every field of an item; localized fields take KO / EN / JP
-// together. Submitting stays disabled until every required field is filled in.
+// Side sheet with every field of an item, in one language (see localeFields).
+// Submitting stays disabled until every required field is filled in.
 export default function ItemSheet({ open, onOpenChange, title, fields, initial, onSubmit, submitLabel = '저장' }: Props) {
   const [values, setValues] = useState(() => toFormValues(fields, initial));
   const [busy, setBusy] = useState(false);
@@ -31,7 +31,8 @@ export default function ItemSheet({ open, onOpenChange, title, fields, initial, 
 
   const set = (key: string, v: string) => setValues((prev) => ({ ...prev, [key]: v }));
 
-  const input = (f: FieldDef, key: string) => {
+  const input = (f: FieldDef) => {
+    const key = f.name;
     const common = { id: key, value: values[key], disabled: f.readOnly };
     if (f.options) {
       return (
@@ -64,36 +65,19 @@ export default function ItemSheet({ open, onOpenChange, title, fields, initial, 
       <SheetContent className="flex w-full flex-col sm:max-w-xl">
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
-          <SheetDescription>다국어 항목은 KO / EN / JP 모두 입력해야 합니다.</SheetDescription>
+          <SheetDescription>편집 중인 언어의 내용만 바뀝니다. 다른 언어는 아래 바에서 언어를 바꿔 입력하세요.</SheetDescription>
         </SheetHeader>
 
         <div className="-mx-6 flex-1 space-y-5 overflow-y-auto px-6 py-1">
-          {fields.map((f) =>
-            f.localized ? (
-              <fieldset key={f.name} className="space-y-2">
-                <legend className="mb-2 text-sm font-medium">{f.label}</legend>
-                {LOCALES.map((l) => {
-                  const key = localizedKey(f.name, l);
-                  return (
-                    <div key={key} className="flex items-start gap-2">
-                      <Label htmlFor={key} className="w-7 shrink-0 pt-2.5 text-xs text-muted-foreground">
-                        {l.toUpperCase()}
-                      </Label>
-                      {input(f, key)}
-                    </div>
-                  );
-                })}
-              </fieldset>
-            ) : (
-              <div key={f.name} className="space-y-2">
-                <Label htmlFor={f.name}>
-                  {f.label}
-                  {f.required && !f.readOnly && ' *'}
-                </Label>
-                {input(f, f.name)}
-              </div>
-            )
-          )}
+          {fields.map((f) => (
+            <div key={f.name} className="space-y-2">
+              <Label htmlFor={f.name}>
+                {f.label}
+                {f.required && !f.readOnly && ' *'}
+              </Label>
+              {input(f)}
+            </div>
+          ))}
         </div>
 
         {errors.length > 0 && <p className="text-sm text-destructive">입력 필요: {errors.join(', ')}</p>}

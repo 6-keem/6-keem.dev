@@ -8,6 +8,9 @@ const sortOrder: FieldDef = { name: 'sort_order', label: '순서', kind: 'number
 // Label of each tech stack row: resume_skill.line is an index into this list.
 export const SKILL_GROUPS = ['Frontend', 'Backend', 'Database', 'Tools'];
 
+// Item URL of the basic info (PATCH).
+export const PROFILE_URL = '/api/admin/resume/profile';
+
 export const PROFILE_FIELDS: FieldDef[] = [
   { name: 'name', label: '이름', localized: true },
   { name: 'initials', label: '이니셜', localized: true },
@@ -52,8 +55,34 @@ export const RESUME_SECTIONS = {
       { name: 'degree', label: '학위/학부', localized: true },
       { name: 'start_date', label: '시작', required: true },
       { name: 'end_date', label: '종료' },
+      { name: 'gpa', label: '학점 (예: 4.0 / 4.5)' },
       sortOrder,
     ],
+  },
+  'education-award': {
+    table: 'resume_education_award',
+    labelKey: 'text_ko',
+    fields: [
+      // Options (the school list) are filled in by the page.
+      { name: 'education_id', label: '학력', kind: 'number', required: true },
+      { name: 'text', label: '수상 이름', localized: true },
+      sortOrder,
+    ],
+  },
+  certification: {
+    table: 'resume_certification',
+    labelKey: 'name_ko',
+    fields: [
+      { name: 'name', label: '자격증 이름', localized: true },
+      { name: 'issuer', label: '발급 기관', localized: true },
+      { name: 'issued_date', label: '취득일 (예: 2025.06)', required: true },
+      sortOrder,
+    ],
+  },
+  language: {
+    table: 'resume_language',
+    labelKey: 'name_ko',
+    fields: [{ name: 'name', label: '언어', localized: true }, { name: 'level', label: '수준', localized: true }, sortOrder],
   },
   social: {
     table: 'resume_social',

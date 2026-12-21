@@ -15,7 +15,7 @@ function ArticleItem({
   return (
     <ScrollTopLink
       href={href}
-      className="group flex flex-col gap-4 min-[580px]:grid min-[580px]:grid-cols-[1fr_200px] min-[580px]:gap-8 min-[580px]:items-center"
+      className="group flex flex-col gap-4 py-4 min-[604px]:grid min-[604px]:min-h-[193px] min-[604px]:grid-cols-[1fr_200px] min-[604px]:gap-6 min-[604px]:items-center"
     >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -37,12 +37,12 @@ function ArticleItem({
           </button>
           <span className="text-sm font-medium text-muted-foreground bg-secondary rounded-md px-2.5 py-1">{post.date.toString()}</span>
         </div>
-        <h3 className="text-lg md:text-xl font-bold text-foreground leading-snug tracking-tight mb-2 line-clamp-2 transition-colors duration-200 group-hover:text-title-hover">
+        <h3 className="text-xl leading-7 font-bold text-foreground break-keep wrap-anywhere mb-[7px] line-clamp-2 transition-colors duration-200 group-hover:text-title-hover">
           {post.title}
         </h3>
-        {post.description && <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">{post.description}</p>}
+        {post.description && <p className="text-sm leading-[23px] text-muted-foreground line-clamp-2">{post.description}</p>}
       </div>
-      <div className="order-first min-[580px]:order-last w-full aspect-[1.55/1] rounded-2xl overflow-hidden bg-secondary">
+      <div className="order-first min-[604px]:order-last w-full aspect-[1.55/1] rounded-2xl overflow-hidden bg-secondary">
         {post.thumbnail && (
           <img
             src={post.thumbnail}
@@ -64,8 +64,8 @@ export default function ArticleList({
 }) {
   return (
     <section>
-      <h2 className="text-3xl md:text-4xl font-extrabold text-foreground tracking-tight mb-2">{title}</h2>
-      <div className="mt-8 flex flex-col gap-6">
+      <h2 className="text-4xl font-extrabold text-foreground">{title}</h2>
+      <div className="mt-4 min-[604px]:mt-0">
         {posts.map((post) => (
           <ArticleItem key={post.id} post={post} />
         ))}

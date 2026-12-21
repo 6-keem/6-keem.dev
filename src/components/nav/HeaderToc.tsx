@@ -58,8 +58,8 @@ const TocContent = ({ toc, navTopMargin }: Props) => {
     return null;
   }
 
-  const scrollBasedMargin = -20 + (-navTopMargin / 65) * 20;
-  const finalTocMargin = scrollBasedMargin;
+  // Extra room at the top of the screen once the header has scrolled away.
+  const tocPaddingTop = (-navTopMargin / 65) * 8;
 
   return (
     <AnimatePresence>
@@ -71,15 +71,15 @@ const TocContent = ({ toc, navTopMargin }: Props) => {
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.2 }}
           className={`not-prose w-full bg-background border-b border-foreground-50 transition-[margin-left] duration-300`}
-          style={{ marginTop: finalTocMargin }}
+          style={{ paddingTop: tocPaddingTop }}
         >
-          <div ref={containerRef} className="relative flex flex-col px-8 pt-2 pb-1">
+          <div ref={containerRef} className="relative flex flex-col px-8">
             <button
               type="button"
               onClick={() => setIsOpen(!isOpen)}
               aria-expanded={isOpen}
               aria-label={isOpen ? 'Hide table of contents' : 'Show table of contents'}
-              className="absolute right-8 top-2 z-10 p-2 -m-2"
+              className="absolute right-6 top-0 z-10 flex h-[29px] items-center px-2"
             >
               <ChevronDown size={18} className={cn('transform transition-transform duration-300', isOpen && 'rotate-180')} />
             </button>
@@ -94,7 +94,7 @@ const TocContent = ({ toc, navTopMargin }: Props) => {
                 <button
                   type="button"
                   onClick={() => setIsOpen(true)}
-                  className="flex w-full items-center py-2 text-base pr-8"
+                  className="flex h-[29px] w-full items-center text-base pr-8"
                 >
                   <span className="font-bold text-foreground">{activeItem?.text || 'Table of Contents'}</span>
                 </button>
@@ -138,7 +138,7 @@ const TocContent = ({ toc, navTopMargin }: Props) => {
                             i === 0 && 'pr-8',
                             isActive
                               ? 'font-bold text-foreground'
-                              : 'text-muted-foreground/70 hover:text-foreground',
+                              : 'text-muted-foreground hover:text-foreground',
                           )}
                         >
                           {item.text}

@@ -28,8 +28,8 @@ export const PostHeader = ({ post }: Props) => {
         </button>
         <span className="text-sm font-medium text-muted-foreground bg-secondary rounded-md px-2.5 py-1">{post.date.toString()}</span>
       </div>
-      <p className="text-foreground font-medium text-5xl leading-tight">{post.title}</p>
-      <div className="text-lg font-light text-foreground">{post.description}</div>
+      <p className="text-foreground font-medium text-5xl leading-[1.2]">{post.title}</p>
+      <div className="text-lg text-foreground">{post.description}</div>
       <div className="w-full py-4">
         <Image src={post.thumbnail} alt={post.title} width={1080} height={400} className="rounded-2xl object-cover" />
       </div>
