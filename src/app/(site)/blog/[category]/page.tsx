@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 
 import PostListPage from '@/components/post_list/PostListPage';
 import { baseDomain, blogName, blogThumbnailURL } from '@/config/const';
@@ -42,11 +43,12 @@ type SearchParams = Promise<{ page?: string }>;
 const CategoryPage = async ({ params, searchParams }: { params: Props; searchParams: SearchParams }) => {
   const { category } = await params;
   const sp = await searchParams;
-  const page = sp.page ? Number(sp.page) : 1;
+  if (sp.page !== undefined && !/^[1-9]\d*$/.test(sp.page)) notFound();
+  const page = Number(sp.page ?? 1);
   const decodedCategory = decodeURIComponent(category);
   return (
     <>
-      <PostListPage category={decodedCategory} page={Number.isFinite(page) ? page : 1} />
+      <PostListPage category={decodedCategory} page={page} />
       <AdminActions />
     </>
   );

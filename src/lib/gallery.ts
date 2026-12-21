@@ -28,9 +28,13 @@ export const GALLERY_FIELDS: FieldDef[] = [
 ];
 
 // Turns validated form values into a row, or returns null if the date is invalid.
+// A missing date or tags is left out (an update that does not touch it).
 export function toGalleryRow(values: Record<string, FieldValue>) {
-  const takenOn = String(values.taken_on);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(takenOn) || Number.isNaN(Date.parse(takenOn))) return null;
+  if ('taken_on' in values) {
+    const takenOn = String(values.taken_on);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(takenOn) || Number.isNaN(Date.parse(takenOn))) return null;
+  }
+  if (!('tags' in values)) return values;
   const tags = String(values.tags ?? '')
     .split(',')
     .map((t) => t.trim())

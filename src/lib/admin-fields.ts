@@ -53,8 +53,10 @@ export function toFormValues(fields: FieldDef[], row: Record<string, unknown>) {
 }
 
 // Trims and type-converts the submitted values of `fields`, ignoring any other
-// keys. `errors` lists every field that is empty or invalid.
-export function validateFields(input: Record<string, unknown>, fields: FieldDef[]) {
+// keys. `errors` lists every field that is empty or invalid. With `partial`
+// (updates) a key that is missing means unchanged, while one that is present
+// but empty is cleared (or an error if the field is required).
+export function validateFields(input: Record<string, unknown>, fields: FieldDef[], partial = false) {
   const values: Record<string, FieldValue> = {};
   const errors: string[] = [];
 
@@ -62,6 +64,7 @@ export function validateFields(input: Record<string, unknown>, fields: FieldDef[
     if (f.localized) {
       for (const l of LOCALES) {
         const key = localizedKey(f.name, l);
+        if (partial && input[key] === undefined) continue;
         const v = String(input[key] ?? '').trim();
         if (!v) errors.push(`${f.label} (${l.toUpperCase()})`);
         values[key] = v;
@@ -71,7 +74,7 @@ export function validateFields(input: Record<string, unknown>, fields: FieldDef[
 
     // An editor tab opened before a deploy does not know newer fields: leave
     // what is stored alone instead of clearing it.
-    if (!f.required && input[f.name] === undefined) continue;
+    if ((partial || !f.required) && input[f.name] === undefined) continue;
 
     const raw = String(input[f.name] ?? '').trim();
     if (!raw) {

@@ -14,7 +14,7 @@ export async function POST(req: Request, context: { params: Promise<{ section: s
   const { values, error: invalid } = await readFields(req, fields);
   if (invalid) return invalid;
 
-  const { data, error } = await supabaseAdmin().from(table).insert(values).select('id').single();
+  const { data, error } = await supabaseAdmin().from(table).insert({ ...(section === 'skill' && { badge_url: '' }), ...values }).select('id').single();
   if (error) return dbError(error);
 
   invalidatePublicData();

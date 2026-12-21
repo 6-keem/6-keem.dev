@@ -22,7 +22,10 @@ export const presentLang = {
 // An unsaved edit may not be a valid month yet: show it as typed.
 export function month(value: string, locale: Locale) {
   try {
-    return format(value, monthFormat[locale]);
+    // Built from the parts: "2025-06" alone is read as UTC, a month early west of it.
+    const [, y, m] = /^(\d{4})-(\d{2})/.exec(value) ?? [];
+    if (!y || Number(m) < 1 || Number(m) > 12) return value;
+    return format(new Date(Number(y), Number(m) - 1, 1), monthFormat[locale]);
   } catch {
     return value;
   }

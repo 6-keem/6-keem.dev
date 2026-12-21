@@ -15,7 +15,7 @@ export async function PATCH(req: Request, context: Context) {
   const id = parseId((await context.params).id);
   if (id === null) return notFound();
 
-  const { values, error: invalid } = await readFields(req, PROJECT_FIELDS);
+  const { values, error: invalid } = await readFields(req, PROJECT_FIELDS, true);
   if (invalid) return invalid;
 
   const { data, error } = await supabaseAdmin()
