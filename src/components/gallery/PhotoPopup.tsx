@@ -86,7 +86,7 @@ export const PhotoPopup = ({
             role="dialog"
             aria-modal="true"
             aria-label={photo.title || caption || undefined}
-            className={`fixed inset-0 z-50 flex items-center justify-center bg-black md:bg-black/50 transition-all duration-300 ${
+            className={`fixed inset-0 z-50 flex items-center justify-center bg-black md:bg-black/80 transition-all duration-300 ${
                 isClosing ? "opacity-0" : "opacity-100"
             }`}
             onClick={(e) => {
@@ -95,41 +95,43 @@ export const PhotoPopup = ({
         >
             <div
                 ref={wrapperRef}
-                className={`group relative flex max-h-dvh max-w-full items-center justify-center overflow-auto md:max-h-[calc(100dvh-2rem)] md:max-w-[calc(100vw-2rem)] md:rounded-lg transform transition-all duration-300 ${
+                className={`group relative flex max-h-dvh max-w-full flex-col overflow-hidden md:max-h-[calc(100dvh-3rem)] md:w-[512px] md:rounded-lg md:shadow-lg transform transition-all duration-300 ${
                     isClosing
-                        ? "scale-75 opacity-0"
+                        ? "scale-[.96] opacity-0"
                         : isOpening
-                        ? "scale-90 opacity-0"
+                        ? "scale-[.96] opacity-0"
                         : "scale-100 opacity-100"
                 }`}
             >
                 {imageLoaded && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                        src={photo.thumbnail}
-                        alt={photo.title}
-                        draggable={false}
-                        className="block h-auto w-auto max-h-dvh max-w-full object-contain md:max-h-[calc(100dvh-2rem)] md:max-w-[calc(100vw-2rem)]"
-                        onMouseEnter={moveTip}
-                        onMouseMove={moveTip}
-                        onMouseLeave={() => setTip(null)}
-                    />
+                    <div className="min-h-0 overflow-auto">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                            src={photo.thumbnail}
+                            alt={photo.title}
+                            draggable={false}
+                            className="block h-auto w-auto max-h-dvh max-w-full object-contain md:max-h-none md:w-full"
+                            onMouseEnter={moveTip}
+                            onMouseMove={moveTip}
+                            onMouseLeave={() => setTip(null)}
+                        />
+                    </div>
                 )}
                 <button
                     type="button"
                     aria-label="Close"
-                    className="absolute right-2 top-2 flex size-9 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity hover:bg-black/80 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                    className="absolute right-2 top-2 flex size-8 items-center justify-center rounded-full bg-background text-muted-foreground opacity-0 transition-opacity group-hover:opacity-70 hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-70"
                     onMouseEnter={() => setTip(null)}
                     onClick={handleClose}
                 >
-                    <XIcon className="size-5" />
+                    <XIcon className="size-4" />
                 </button>
                 {caption && (
                     <>
                         <div
                             ref={tipRef}
                             aria-hidden
-                            className="pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-md bg-foreground px-2.5 py-1.5 text-xs font-medium text-background [@media(hover:none)]:hidden"
+                            className="pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-md bg-foreground px-2.5 py-1.5 text-xs text-background [@media(hover:none)]:hidden"
                             style={{
                                 transform: `translate(${tip?.x ?? 0}px, ${tip?.y ?? 0}px)`,
                                 visibility: tip ? "visible" : "hidden",
@@ -138,7 +140,7 @@ export const PhotoPopup = ({
                             {caption}
                         </div>
                         <div className="pointer-events-none absolute inset-x-2 bottom-2 hidden justify-center [@media(hover:none)]:flex">
-                            <span className="rounded-md bg-foreground px-2.5 py-1.5 text-xs font-medium text-background">
+                            <span className="rounded-md bg-foreground px-2.5 py-1.5 text-xs text-background">
                                 {caption}
                             </span>
                         </div>

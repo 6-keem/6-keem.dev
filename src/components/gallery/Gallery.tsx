@@ -5,6 +5,7 @@ import GalleryHeader from "./GalleryHeader";
 import { GALLERY_ENDPOINT } from "./GalleryAdmin";
 import { useEditSession } from "@/components/admin/edit-session";
 import { Photo } from "@/config/types";
+import { cn } from "@/lib/utils";
 
 export type Location = "Recently" | "Universal" | "Japan" | "Europe";
 
@@ -74,7 +75,12 @@ export const Gallery = ({ photoList: savedList, admin }: { photoList: Photo[]; a
     }, [photoList, currentLocation]);
 
     return (
-        <section className="mx-auto mt-12 w-full px-5 md:px-8 lg:px-12 xl:px-16">
+        <section
+            className={cn(
+                "mx-auto mt-12 w-full px-5",
+                session.chrome ? "max-w-[1200px] md:px-6" : "md:px-8 lg:px-12 xl:px-16"
+            )}
+        >
             <GalleryHeader />
             {admin}
             {!session.chrome && <GalleryContent photoList={selectedPhotoList} />}

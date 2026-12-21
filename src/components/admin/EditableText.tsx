@@ -20,7 +20,7 @@ const TEXTAREA_CLASS =
 // same while editing, so opening one moves nothing.
 const QUIET_CLASS = '-mx-2 block min-h-8 rounded-sm px-2 py-1.5';
 // iOS zooms into focused text smaller than 16px.
-const QUIET_TEXTAREA_CLASS = 'outline-offset-0 text-start pointer-coarse:text-[length:max(16px,1em)]';
+const QUIET_TEXTAREA_CLASS = 'bg-secondary outline-offset-0 text-start pointer-coarse:text-[length:max(16px,1em)]';
 
 type Props = {
   // Item URL the row is saved to (PATCH).
@@ -74,6 +74,8 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
     if (done.current) return;
     done.current = true;
     setOpen(false);
+    // A quiet one-line field opens a textarea so it can wrap: pasted line breaks become spaces.
+    if (quiet && !multiline && !rich) next = next.replace(/\s*\n\s*/g, ' ');
     if (date && (invalid || (next && !isIsoDate(next)))) {
       toast.error(`${def.label}: 올바른 날짜가 아닙니다`);
       return;
@@ -109,7 +111,7 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
     ? cn(
         QUIET_CLASS,
         'cursor-text outline-foreground transition-colors hover:bg-secondary focus-visible:outline-1',
-        !value && 'opacity-55',
+        !value && 'text-muted-foreground opacity-55',
         className
       )
     : cn(
@@ -124,7 +126,7 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
       <DateEditor
         value={value}
         label={def?.label ?? field}
-        className={spanClass}
+        className={cn(spanClass, quiet && 'bg-secondary outline-solid outline-1')}
         onDone={(next) => {
           if (next !== null) return commit(next);
           done.current = true;

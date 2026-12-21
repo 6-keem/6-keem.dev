@@ -26,8 +26,8 @@ export const Footer = () => {
   return (
     <footer
       className={cn(
-        'z-20 w-full flex items-center justify-between gap-4 px-5 py-9 text-[13px] leading-5 print:hidden',
-        'bg-[#f9fafb] text-[#8b95a1] dark:bg-[#111113] dark:text-[#71717a]'
+        'z-20 w-full flex h-28 items-center justify-between gap-4 px-5 text-[13px] leading-5 print:hidden',
+        'bg-secondary/50 text-muted-foreground'
       )}
       style={{ marginBottom: `${footerTopMargin}px` }}
     >
@@ -35,10 +35,10 @@ export const Footer = () => {
         <strong className="block text-sm font-bold text-foreground">6-keem</strong>
         <span>© 2026 6-keem. All rights reserved.</span>
       </div>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2.5">
         {/* Admin login lives at /auth and is not linked from the site. */}
         {status !== 'loading' && session?.user && (
-          <button type="button" onClick={() => signOut({ callbackUrl: '/' })} className="text-[13px] font-semibold hover:text-foreground">
+          <button type="button" onClick={() => signOut({ callbackUrl: '/' })} className="mr-1.5 h-9 shrink-0 whitespace-nowrap rounded-full px-2.5 font-semibold transition-colors hover:bg-secondary">
             {NAV_TEXT[locale].logout}
           </button>
         )}
@@ -52,9 +52,8 @@ export const Footer = () => {
               title={label}
               aria-label={label}
               className={cn(
-                'inline-flex size-9 items-center justify-center rounded-full transition-colors motion-reduce:transition-none',
-                'bg-[#b0b8c1] text-white hover:bg-[#8b95a1]',
-                'dark:bg-[#3f3f46] dark:text-[#e4e4e7] dark:hover:bg-[#52525b]'
+                'inline-flex size-9 items-center justify-center rounded-full transition-opacity motion-reduce:transition-none',
+                'bg-muted-foreground text-background opacity-55 hover:opacity-80'
               )}
             >
               <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
