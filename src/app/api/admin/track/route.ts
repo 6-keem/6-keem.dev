@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { checkPermission } from '@/lib/auth';
+import { invalidatePublicData } from '@/lib/admin-api';
 import { supabaseAdmin } from '@/lib/supabase';
 
 function unauthorized() {
@@ -52,5 +53,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ message: error.message }, { status: 500 });
   }
 
+  invalidatePublicData();
   return NextResponse.json({ ok: true, data }, { status: 201 });
 }

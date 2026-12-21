@@ -39,7 +39,7 @@ const PostListPage = async ({ category, page = 1 }: PostListProps) => {
   if (safePage > totalPages) notFound();
   const [pagePosts, heroPosts] = await Promise.all([
     getPostsLazy(category, PAGE_SIZE, offset, adminOpts),
-    getHeroPosts(),
+    isRoot ? getHeroPosts() : Promise.resolve([]),
   ]);
   const basePath = category ? `/blog/${category}` : '/';
 

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { checkPermission } from '@/lib/auth';
-import { requireAdmin } from '@/lib/admin-api';
+import { invalidatePublicData, requireAdmin } from '@/lib/admin-api';
 import { supabaseAdmin } from '@/lib/supabase';
 import { hasPostUrlConflict } from '@/lib/supabase-function';
 import { checkMdx } from '@/lib/mdx-options';
@@ -120,9 +120,11 @@ export async function DELETE(_req: Request, context: { params: Promise<{ id: str
       const { error: restoreErr } = await sb.from('post_detail').upsert(detail, { onConflict: 'post_id' });
       if (restoreErr) console.error('post_detail restore failed', restoreErr);
     }
+    invalidatePublicData();
     return NextResponse.json({ message: postErr.message }, { status: 500 });
   }
 
+  invalidatePublicData();
   return NextResponse.json({ ok: true }, { status: 200 });
 }
 
@@ -206,9 +208,12 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       if (heroErr) throw heroErr;
     }
 
+    invalidatePublicData();
     return NextResponse.json({ ok: true }, { status: 200 });
   } catch (e: any) {
     console.error(e);
+    // Part of the update may be saved even though a later step failed.
+    invalidatePublicData();
     return NextResponse.json({ ok: false, message: e?.message ?? 'Internal Server Error' }, { status: 500 });
   }
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { checkPermission } from '@/lib/auth';
+import { invalidatePublicData } from '@/lib/admin-api';
 import { supabaseAdmin } from '@/lib/supabase';
 import { hasPostUrlConflict } from '@/lib/supabase-function';
 import { checkMdx } from '@/lib/mdx-options';
@@ -72,9 +73,12 @@ export async function POST(req: Request) {
       if (heroErr) console.error('hero_post insert failed', heroErr);
     }
 
+    invalidatePublicData();
     return NextResponse.json({ ok: true, data }, { status: 200 });
   } catch (e: any) {
     console.error(e);
+    // The post may be saved even though a later step failed.
+    invalidatePublicData();
     return NextResponse.json({ ok: false, message: e?.message ?? 'Internal Server Error' }, { status: 500 });
   }
 }
