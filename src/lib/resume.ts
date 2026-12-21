@@ -62,7 +62,7 @@ export const getResume = cache(unstable_cache(async () => {
     social,
     skills,
   };
-}, ['resume'], { tags: [PUBLIC_DATA_TAG] }));
+}, ['resume'], { tags: [PUBLIC_DATA_TAG], revalidate: 3600 }));
 
 export type ResumeTrash = Record<ResumeSection, ({ id: number } & Record<string, unknown>)[]>;
 
