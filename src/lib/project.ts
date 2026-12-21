@@ -37,7 +37,7 @@ export const getProjectRows = cache(unstable_cache(async (): Promise<ProjectRow[
     .order('id', { ascending: true });
   if (error) throw error;
   return (data ?? []) as ProjectRow[];
-}, ['project-rows'], { tags: [PUBLIC_DATA_TAG] }));
+}, ['project-rows'], { tags: [PUBLIC_DATA_TAG], revalidate: 3600 }));
 
 // Soft-deleted projects for the admin trash. Uses the secret key: RLS hides
 // deleted rows from the public client.

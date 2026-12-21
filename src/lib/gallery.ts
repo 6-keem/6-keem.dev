@@ -41,7 +41,8 @@ export function toGalleryRow(values: Record<string, FieldValue>) {
 export const photoUrl = (storagePath: string) =>
   supabase.storage.from(process.env.SUPABASE_BUCKET!).getPublicUrl(storagePath).data.publicUrl;
 
-// Non-deleted photos, newest first. Cached across requests until an admin write.
+// Non-deleted photos, newest first. Cached until an admin write, or for an hour so
+// rows changed directly in the database show up too.
 export const getPhotoList = unstable_cache(async (): Promise<Photo[]> => {
   const { data, error } = await supabase
     .from(GALLERY_TABLE)
@@ -58,7 +59,7 @@ export const getPhotoList = unstable_cache(async (): Promise<Photo[]> => {
     location: row.location ?? '',
     takenOn: row.taken_on,
   }));
-}, ['photo-list'], { tags: [PUBLIC_DATA_TAG] });
+}, ['photo-list-v2'], { tags: [PUBLIC_DATA_TAG], revalidate: 3600 });
 
 // Rows for the admin editor, deleted ones included. Uses the secret key:
 // RLS hides deleted rows from the public client.
