@@ -89,7 +89,7 @@ export const References = ({
                     return (
                         <li
                             key={`${item.url}-${idx}`}
-                            className="m-0 flex list-none gap-3 p-0 text-sm leading-relaxed before:hidden marker:hidden"
+                            className="m-0 flex list-none gap-3 p-0 text-base leading-relaxed before:hidden marker:hidden"
                         >
                             <span
                                 className={cn(
@@ -109,11 +109,11 @@ export const References = ({
                                     {item.title}
                                 </a>
                                 {meta && (
-                                    <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                                    <span className="text-sm text-zinc-500 dark:text-zinc-400">
                                         {meta}
                                     </span>
                                 )}
-                                <span className="text-xs text-zinc-400 dark:text-zinc-500">
+                                <span className="text-sm text-zinc-400 dark:text-zinc-500">
                                     {getHostname(item.url)} ↗
                                 </span>
                             </span>

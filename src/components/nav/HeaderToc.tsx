@@ -96,7 +96,7 @@ const TocContent = ({ toc, navTopMargin }: Props) => {
                 <button
                   type="button"
                   onClick={() => setIsOpen(true)}
-                  className="flex w-full items-center py-2 text-sm pr-8"
+                  className="flex w-full items-center py-2 text-base pr-8"
                 >
                   <span className="font-bold text-foreground">{activeItem?.text || 'Table of Contents'}</span>
                 </button>
@@ -135,7 +135,7 @@ const TocContent = ({ toc, navTopMargin }: Props) => {
                             setIsOpen(false);
                           }}
                           className={cn(
-                            'block py-1 text-sm transition-colors',
+                            'block py-1 text-base transition-colors',
                             isH3 && 'pl-4',
                             i === 0 && 'pr-8',
                             isActive
