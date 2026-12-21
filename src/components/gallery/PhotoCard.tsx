@@ -1,14 +1,17 @@
 import { useState, useEffect } from "react";
 import { Photo } from "@/config/types";
-import { PhotoPopup } from "./PhotoPopup";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { PhotoPopup, photoLabel } from "./PhotoPopup";
+import { useSiteLocale } from "@/hooks/useSiteLocale";
 import OptimizedImage from "@/components/common/OptimizedImage";
 
 export const PhotoCard = ({ photo }: { photo: Photo; isVisible: boolean }) => {
+    const { locale } = useSiteLocale();
+    const label = photoLabel(photo, locale);
     const [isModalOpen, setModalOpen] = useState(false);
     const [isLoaded, setIsLoaded] = useState(false);
     const [shouldRender, setShouldRender] = useState(false);
 
-    const openModal = () => setModalOpen(true);
     const closeModal = () => setModalOpen(false);
 
     useEffect(() => {
@@ -31,17 +34,17 @@ export const PhotoCard = ({ photo }: { photo: Photo; isVisible: boolean }) => {
 
     return (
         <>
+            <DialogPrimitive.Root open={isModalOpen} onOpenChange={(open) => open && setModalOpen(true)}>
             <div className="break-inside-avoid">
-                <div className="relative overflow-hidden rounded-lg shadow-md">
-                    <div
-                        className="absolute inset-0 bg-black opacity-0 transition-opacity duration-300 hover:opacity-50"
-                        onClick={openModal}
-                        style={{ cursor: "pointer" }}
-                    ></div>
+                <DialogPrimitive.Trigger
+                    aria-label={label}
+                    className="group relative block w-full overflow-hidden rounded-lg shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                    <div className="pointer-events-none absolute inset-0 bg-black opacity-0 transition-opacity duration-300 group-hover:opacity-50"></div>
                     {shouldRender && (
                         <OptimizedImage
                             src={photo.thumbnail}
-                            alt={photo.title}
+                            alt={label}
                             width={0}
                             height={0}
                             sizes="(max-width: 640px) calc(100vw - 40px), (max-width: 768px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw"
@@ -56,10 +59,11 @@ export const PhotoCard = ({ photo }: { photo: Photo; isVisible: boolean }) => {
                             onLoad={() => setIsLoaded(true)}
                         />
                     )}
-                </div>
+                </DialogPrimitive.Trigger>
             </div>
 
             {isModalOpen && <PhotoPopup photo={photo} onClose={closeModal} />}
+            </DialogPrimitive.Root>
         </>
     );
 };

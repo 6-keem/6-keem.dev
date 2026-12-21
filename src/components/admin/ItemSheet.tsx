@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,6 +27,8 @@ const selectClass =
 export default function ItemSheet({ open, onOpenChange, title, fields, initial, onSubmit, submitLabel = '저장' }: Props) {
   const [values, setValues] = useState(() => toFormValues(fields, initial));
   const [busy, setBusy] = useState(false);
+  // What had focus when the sheet opened; it gets focus back on close.
+  const opener = useRef<HTMLElement | null>(null);
   const { errors } = validateFields(values, fields);
 
   const set = (key: string, v: string) => setValues((prev) => ({ ...prev, [key]: v }));
@@ -62,7 +64,16 @@ export default function ItemSheet({ open, onOpenChange, title, fields, initial, 
 
   return (
     <Sheet open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
-      <SheetContent className="flex w-full flex-col sm:max-w-xl">
+      <SheetContent
+        className="flex w-full flex-col sm:max-w-xl"
+        onOpenAutoFocus={() => {
+          opener.current = document.activeElement as HTMLElement | null;
+        }}
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          opener.current?.focus();
+        }}
+      >
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
           <SheetDescription>편집 중인 언어의 내용만 바뀝니다. 다른 언어는 아래 바에서 언어를 바꿔 입력하세요.</SheetDescription>
@@ -80,7 +91,7 @@ export default function ItemSheet({ open, onOpenChange, title, fields, initial, 
           ))}
         </div>
 
-        {errors.length > 0 && <p className="text-sm text-destructive">입력 필요: {errors.join(', ')}</p>}
+        {errors.length > 0 && <p className="text-sm text-red-700 dark:text-red-300">입력 필요: {errors.join(', ')}</p>}
 
         <SheetFooter className="gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
