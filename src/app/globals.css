@@ -133,7 +133,7 @@ layer(base);
     /* Brand (Toss blue) */
     --brand: #4a90ff;
     --brand-foreground: #ffffff;
-    --brand-soft: #1a2b44;
+    --brand-soft: #1e2534;
 
     /* Title hover */
     --title-hover: #4a90ff;
