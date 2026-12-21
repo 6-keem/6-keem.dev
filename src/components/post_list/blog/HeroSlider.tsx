@@ -35,59 +35,24 @@ export default function HeroSlider({ posts }: { posts: Post[] }) {
   return (
     <section className="mx-auto mt-12 w-full max-w-[1130px] overflow-x-clip px-4 md:px-12">
       <ScrollTopLink href={`/blog/${current.category}/${current.date.toString()}`} className="group/hero block">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16 items-stretch min-h-[260px]">
-          <div className="flex flex-col">
-            <div key={index} className={`animate-in fade-in duration-1000 ${slideClass}`}>
-              <div className="mb-4">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    navigate(`/blog/${current.category}`);
-                  }}
-                  className="inline-block text-sm font-semibold text-brand bg-brand-soft rounded-md px-2.5 py-1 transition-transform duration-200 hover:scale-110"
-                >
-                  {current.category}
-                </button>
-              </div>
-              <h1 className="text-4xl md:text-5xl font-extrabold text-foreground leading-tight md:leading-none mb-5 line-clamp-2 transition-colors duration-200 group-hover/hero:text-title-hover">
-                {current.title}
-              </h1>
-              {current.description && (
-                <p className="text-base md:text-lg text-muted-foreground leading-relaxed line-clamp-2">{current.description}</p>
-              )}
-            </div>
-            <div className="flex gap-3 mt-auto pt-8">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  go('prev');
-                }}
-                aria-label="이전"
-                className="w-12 h-12 rounded-full bg-secondary text-muted-foreground flex items-center justify-center transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-700"
-              >
-                <ChevronIcon direction="left" size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  go('next');
-                }}
-                aria-label="다음"
-                className="w-12 h-12 rounded-full bg-secondary text-muted-foreground flex items-center justify-center transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-700"
-              >
-                <ChevronIcon direction="right" size={16} />
-              </button>
-            </div>
+        {/* One column: chip, image, title, buttons. Two columns: the image spans every row on the right. */}
+        <div className="grid grid-cols-1 md:grid-cols-2 md:grid-rows-[auto_1fr_auto] md:gap-x-16 md:min-h-[260px]">
+          <div key={`chip-${index}`} className={`mb-4 animate-in fade-in duration-1000 ${slideClass}`}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                navigate(`/blog/${current.category}`);
+              }}
+              className="inline-block text-sm font-semibold text-brand bg-brand-soft rounded-md px-2.5 py-1 transition-transform duration-200 hover:scale-110"
+            >
+              {current.category}
+            </button>
           </div>
           <div
             key={`img-${index}`}
-            className={`order-first md:order-none w-full aspect-[1.6/1] rounded-[20px] overflow-hidden bg-muted animate-in fade-in duration-1000 ${slideClass}`}
+            className={`mb-5 md:mb-0 md:col-start-2 md:row-start-1 md:row-span-3 md:self-stretch w-full aspect-[1.6/1] rounded-[20px] overflow-hidden bg-muted animate-in fade-in duration-1000 ${slideClass}`}
           >
             {current.thumbnail && (
               <img
@@ -96,6 +61,40 @@ export default function HeroSlider({ posts }: { posts: Post[] }) {
                 className="w-full h-full object-cover transition-transform duration-300 group-hover/hero:scale-[1.12]"
               />
             )}
+          </div>
+          <div key={`text-${index}`} className={`md:col-start-1 md:row-start-2 animate-in fade-in duration-1000 ${slideClass}`}>
+            <h1 className="text-4xl md:text-5xl font-extrabold text-foreground leading-tight md:leading-none mb-5 line-clamp-2 transition-colors duration-200 group-hover/hero:text-title-hover">
+              {current.title}
+            </h1>
+            {current.description && (
+              <p className="text-base md:text-lg text-muted-foreground leading-relaxed line-clamp-2">{current.description}</p>
+            )}
+          </div>
+          <div className="md:col-start-1 md:row-start-3 flex gap-3 pt-8">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                go('prev');
+              }}
+              aria-label="이전"
+              className="w-12 h-12 rounded-full bg-secondary text-muted-foreground flex items-center justify-center transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-700"
+            >
+              <ChevronIcon direction="left" size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                go('next');
+              }}
+              aria-label="다음"
+              className="w-12 h-12 rounded-full bg-secondary text-muted-foreground flex items-center justify-center transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-700"
+            >
+              <ChevronIcon direction="right" size={16} />
+            </button>
           </div>
         </div>
       </ScrollTopLink>
