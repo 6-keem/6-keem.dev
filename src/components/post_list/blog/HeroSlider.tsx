@@ -33,7 +33,7 @@ export default function HeroSlider({ posts }: { posts: Post[] }) {
   const slideClass = direction === 'next' ? 'slide-in-from-right-8' : 'slide-in-from-left-8';
 
   return (
-    <section className="mx-auto mt-12 w-full max-w-[1130px] px-4 md:px-12">
+    <section className="mx-auto mt-12 w-full max-w-[1130px] overflow-x-clip px-4 md:px-12">
       <ScrollTopLink href={`/blog/${current.category}/${current.date.toString()}`} className="group/hero block">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16 items-stretch min-h-[260px]">
           <div className="flex flex-col">
@@ -87,7 +87,7 @@ export default function HeroSlider({ posts }: { posts: Post[] }) {
           </div>
           <div
             key={`img-${index}`}
-            className={`aspect-[1.6/1] rounded-[20px] overflow-hidden bg-muted animate-in fade-in duration-1000 ${slideClass}`}
+            className={`w-full aspect-[1.6/1] rounded-[20px] overflow-hidden bg-muted animate-in fade-in duration-1000 ${slideClass}`}
           >
             {current.thumbnail && (
               <img
