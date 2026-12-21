@@ -38,6 +38,10 @@ type Props = {
   quiet?: boolean;
   // Shown when the value is empty (default: the field's label).
   placeholder?: string;
+  // Enter was pressed and the text kept (lists: adds the next line).
+  onEnter?: () => void;
+  // The field was left empty (lists: drops a new line).
+  onEmpty?: () => void;
   // Applied to the outlined text and, for multiline, to the textarea too.
   className?: string;
   // Shown in edit mode in place of the raw value (e.g. rendered markdown).
@@ -47,7 +51,7 @@ type Props = {
 // Text of one field. In edit mode it is outlined and turns into an input on
 // click; the edit is staged in the edit session, not saved. Visitors (and the
 // preview) get the plain text only.
-export default function EditableText({ url, fields, row, field, multiline, rich, quiet, placeholder, className, children }: Props) {
+export default function EditableText({ url, fields, row, field, multiline, rich, quiet, placeholder, onEnter, onEmpty, className, children }: Props) {
   const session = useEditSession();
   const [open, setOpen] = useState(false);
   // Set once the input is done, so a blur fired while it unmounts is ignored.
@@ -80,11 +84,17 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
       toast.error(`${def.label}: 올바른 날짜가 아닙니다`);
       return;
     }
+    // Nothing typed into a blank: it stays blank.
+    if (!next.trim() && !value) {
+      onEmpty?.();
+      return;
+    }
     if (!next.trim() && (def?.localized || def?.required)) {
       toast.error(`${def.label}: 비워둘 수 없습니다`);
       return;
     }
     session.setField(url, fields, row, field, next);
+    return true;
   };
 
   const start = (el: HTMLElement, point?: { x: number; y: number }) => {
@@ -101,10 +111,15 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    if (isComposing(e)) return;
     if (e.key === 'Escape') {
       done.current = true;
       setOpen(false);
-    } else if (e.key === 'Enter' && (!multiline || e.metaKey || e.ctrlKey)) commit(e.currentTarget.value, e.currentTarget.validity.badInput);
+      if (!value) onEmpty?.();
+    } else if (e.key === 'Enter' && (!multiline || e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      if (commit(e.currentTarget.value, e.currentTarget.validity.badInput)) onEnter?.();
+    }
   };
 
   const spanClass = quiet
@@ -207,17 +222,27 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
       role="button"
       tabIndex={0}
       title={def?.label}
+      data-field={`${url}:${field}`}
       onClick={(e) => {
         stop(e);
         start(e.currentTarget, { x: e.clientX, y: e.clientY });
       }}
-      onKeyDown={(e) => e.key === 'Enter' && start(e.currentTarget)}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter') return;
+        // Or the key would also type a line break into the field it opens.
+        e.preventDefault();
+        start(e.currentTarget);
+      }}
       className={spanClass}
     >
       {value ? (children ?? value) : (placeholder ?? def?.label)}
     </span>
   );
 }
+
+// Enter that ends a Korean or Japanese IME composition is not a real Enter.
+// (Safari reports it after the composition has ended, as key code 229.)
+export const isComposing = (e: KeyboardEvent) => e.nativeEvent.isComposing || e.keyCode === 229;
 
 // Grow a textarea to its content so it never scrolls inside.
 function fitHeight(el: HTMLTextAreaElement | null) {

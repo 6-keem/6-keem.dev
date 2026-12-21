@@ -24,7 +24,10 @@ export type ResumeWork = Item &
     start_date: string;
     end_date: string | null;
   };
-export type ResumeEducation = Item & Localized<'school' | 'degree'> & { start_date: string; end_date: string | null };
+export type ResumeEducation = Item & Localized<'school' | 'degree'> & { start_date: string; end_date: string | null; gpa: string | null };
+export type ResumeAward = Item & Localized<'text'> & { education_id: number };
+export type ResumeCertification = Item & Localized<'name' | 'issuer'> & { issued_date: string };
+export type ResumeLanguage = Item & Localized<'name' | 'level'>;
 export type ResumeSocial = Item & { name: string; url: string; icon: string };
 export type ResumeSkill = Item & { name: string; badge_url: string; line: number };
 
@@ -44,11 +47,14 @@ async function list<T>(section: ResumeSection, order: string[] = ['sort_order', 
 // Everything the About page shows (non-deleted rows only). Cached across
 // requests until an admin write; deduped per request.
 export const getResume = cache(unstable_cache(async () => {
-  const [profileRes, work, points, education, social, skills] = await Promise.all([
+  const [profileRes, work, points, education, awards, certifications, languages, social, skills] = await Promise.all([
     supabase.from('resume_profile').select('*').eq('id', 1).single(),
     list<ResumeWork>('work'),
     list<ResumeWorkPoint>('work-point'),
     list<ResumeEducation>('education'),
+    list<ResumeAward>('education-award'),
+    list<ResumeCertification>('certification'),
+    list<ResumeLanguage>('language'),
     list<ResumeSocial>('social'),
     list<ResumeSkill>('skill', ['line', 'sort_order', 'id']),
   ]);
@@ -59,10 +65,14 @@ export const getResume = cache(unstable_cache(async () => {
     work,
     points,
     education,
+    awards,
+    certifications,
+    languages,
     social,
     skills,
   };
-}, ['resume'], { tags: [PUBLIC_DATA_TAG], revalidate: 3600 }));
+  // The key changes with the shape: a cached result outlives a deployment.
+}, ['resume-2'], { tags: [PUBLIC_DATA_TAG], revalidate: 3600 }));
 
 export type ResumeTrash = Record<ResumeSection, ({ id: number } & Record<string, unknown>)[]>;
 

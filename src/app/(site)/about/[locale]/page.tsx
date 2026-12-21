@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import type { ReactNode } from 'react';
 import { getProjectRows, getProjectTrash, PROJECT_FIELDS } from '@/lib/project';
 import { toProject } from '@/lib/project-view';
 import { DATAS, type Locale } from '@/config/types';
@@ -8,11 +7,22 @@ import { cn } from '@/lib/utils';
 import { ProjectBody } from '@/components/project-detail/project-body';
 import { checkPermission } from '@/lib/auth';
 import { getResume, getResumeTrash, loc } from '@/lib/resume';
-import { RESUME_SECTIONS, type ResumeSection } from '@/lib/resume-sections';
-import type { FieldDef } from '@/lib/admin-fields';
-import { EditSessionProvider } from '@/components/admin/edit-session';
+import { PROFILE_FIELDS, PROFILE_URL, RESUME_SECTIONS, type ResumeSection } from '@/lib/resume-sections';
+import { LOCALES, type FieldDef } from '@/lib/admin-fields';
+import { EditSessionProvider, type SavedItem } from '@/components/admin/edit-session';
 import { SectionTools } from '@/components/admin/item-tools';
-import { EducationList, ProfileHeader, ProfileSummary, ProjectList, SkillList, WorkList } from '@/components/about/resume-items';
+import {
+  CertificationSection,
+  EducationList,
+  LanguageSection,
+  ProfileHeader,
+  ProfileSummary,
+  ProjectList,
+  Section,
+  SkillList,
+  WorkList,
+  type ProjectBodies,
+} from '@/components/about/resume-items';
 
 type Props = Promise<{ locale: Locale }>;
 
@@ -28,15 +38,6 @@ export async function generateMetadata({ params }: { params: Props }): Promise<M
     title: `${loc(profile, 'name', locale)} | ${loc(profile, 'about', locale)}`,
     description: loc(profile, 'summary', locale),
   };
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mt-14 print:mt-4">
-      <h2 className="mb-2 text-lg font-bold print:mb-0">{title}</h2>
-      {children}
-    </section>
-  );
 }
 
 export default async function AboutPage({ params }: { params: Props }) {
@@ -57,10 +58,35 @@ export default async function AboutPage({ params }: { params: Props }) {
     f.name === 'work_id' ? { ...f, options: resume.work.map((w) => ({ value: String(w.id), label: w.company_ko })) } : f
   );
 
-  // Project bodies are MDX, rendered here on the server for the dialogs.
-  const bodies: Record<number, ReactNode> = Object.fromEntries(
-    projectRows.map((row) => [row.id, <ProjectBody key={row.id} project={toProject(row, locale)} />])
+  // The award form picks its school the same way.
+  const awardFields: FieldDef[] = RESUME_SECTIONS['education-award'].fields.map((f) =>
+    f.name === 'education_id' ? { ...f, options: resume.education.map((e) => ({ value: String(e.id), label: e.school_ko })) } : f
   );
+
+  // Project bodies are MDX, rendered here on the server for the dialogs. The
+  // admin can switch the language without leaving the page, so gets all of them.
+  const bodies: ProjectBodies = Object.fromEntries(
+    (isAdmin ? LOCALES : [locale]).map((l) => [
+      l,
+      Object.fromEntries(projectRows.map((row) => [row.id, <ProjectBody key={row.id} project={toProject(row, l)} />])),
+    ])
+  );
+
+  // Every saved item, for the editor's count of blanks per language.
+  const resumeItems = (section: ResumeSection, name: string, rows: { id: number }[]): SavedItem[] =>
+    rows.map((row) => ({ url: `/api/admin/resume/${section}/${row.id}`, fields: RESUME_SECTIONS[section].fields, row, name }));
+  const saved: SavedItem[] = isAdmin
+    ? [
+        { url: PROFILE_URL, fields: PROFILE_FIELDS, row: profile, name: '기본 정보' },
+        ...resumeItems('work', '경력', resume.work),
+        ...resumeItems('work-point', '경력 세부 항목', resume.points),
+        ...resumeItems('education', '학력', resume.education),
+        ...resumeItems('education-award', '수상', resume.awards),
+        ...resumeItems('certification', '자격증', resume.certifications),
+        ...resumeItems('language', '언어', resume.languages),
+        ...projectRows.map((row) => ({ url: `/api/admin/projects/${row.id}`, fields: PROJECT_FIELDS, row, name: '프로젝트' })),
+      ]
+    : [];
 
   // Edit-mode add/trash buttons of a resume list (admins only).
   const sectionTools = (
@@ -82,7 +108,7 @@ export default async function AboutPage({ params }: { params: Props }) {
     );
 
   return (
-    <EditSessionProvider isAdmin={isAdmin}>
+    <EditSessionProvider isAdmin={isAdmin} locale={locale} saved={saved}>
       <main className="mx-auto w-full max-w-[808px] px-5 py-16 md:px-6 print:max-w-none print:p-12 print:pt-0">
         <ProfileHeader profile={profile} socials={resume.social} locale={locale}>
           {sectionTools('social', '링크', { sort_order: resume.social.length }, { className: 'mt-0' })}
@@ -113,9 +139,23 @@ export default async function AboutPage({ params }: { params: Props }) {
           </div>
         </Section>
         <Section title="Education">
-          <EducationList rows={resume.education} locale={locale} />
-          {sectionTools('education', '학력', { sort_order: resume.education.length })}
+          <EducationList rows={resume.education} awards={resume.awards} awardFields={awardFields} locale={locale} />
+          <div className="flex flex-wrap gap-x-2 empty:hidden">
+            {sectionTools('education', '학력', { sort_order: resume.education.length })}
+            {sectionTools(
+              'education-award',
+              '수상',
+              { education_id: resume.education[0]?.id, sort_order: resume.awards.length },
+              { fields: awardFields }
+            )}
+          </div>
         </Section>
+        <CertificationSection rows={resume.certifications} locale={locale}>
+          {sectionTools('certification', '자격증', { sort_order: resume.certifications.length })}
+        </CertificationSection>
+        <LanguageSection rows={resume.languages} locale={locale}>
+          {sectionTools('language', '언어', { sort_order: resume.languages.length })}
+        </LanguageSection>
         <Section title="Tech Stack">
           <SkillList rows={resume.skills} locale={locale} />
           {sectionTools('skill', '기술 스택', {
