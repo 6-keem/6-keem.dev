@@ -1,13 +1,14 @@
 'use client';
 
-import type { Post } from '@/config/types';
+import type { PostSummary } from '@/config/types';
+import OptimizedImage from '@/components/common/OptimizedImage';
 import ScrollTopLink from '@/components/common/ScrollTopLink';
 import { useNavigateAndScrollTop } from '@/lib/smooth-navigate';
 
 function ArticleItem({
   post,
 }: {
-  post: Post;
+  post: PostSummary;
 }) {
   const navigate = useNavigateAndScrollTop();
   const href = `/blog/${post.category}/${post.date.toString()}`;
@@ -42,11 +43,13 @@ function ArticleItem({
         </h3>
         {post.description && <p className="text-sm leading-[23px] text-muted-foreground line-clamp-2">{post.description}</p>}
       </div>
-      <div className="order-first min-[604px]:order-last w-full aspect-[1.55/1] rounded-2xl overflow-hidden bg-secondary">
+      <div className="order-first min-[604px]:order-last relative w-full aspect-[1.55/1] rounded-2xl overflow-hidden bg-secondary">
         {post.thumbnail && (
-          <img
+          <OptimizedImage
             src={post.thumbnail}
             alt={post.title}
+            fill
+            sizes="(min-width: 604px) 200px, calc(100vw - 40px)"
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.12]"
           />
         )}
@@ -59,7 +62,7 @@ export default function ArticleList({
   posts,
   title = '전체 아티클',
 }: {
-  posts: Post[];
+  posts: PostSummary[];
   title?: string;
 }) {
   return (

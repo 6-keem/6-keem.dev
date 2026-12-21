@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { adminRequest } from '@/lib/admin-client';
 import {
   Dialog,
   DialogContent,
@@ -22,29 +23,25 @@ export default function DeletePostButton({ postId, className }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const openerRef = useRef<HTMLButtonElement>(null);
 
   const onConfirm = async () => {
     setDeleting(true);
-    try {
-      const res = await fetch(`/api/admin/posts/${postId}`, { method: 'DELETE' });
-      if (!res.ok) {
-        const { message } = await res.json().catch(() => ({ message: '삭제 실패' }));
-        throw new Error(message ?? '삭제 실패');
-      }
-      toast.success('글이 삭제되었습니다');
-      setOpen(false);
-      router.push('/');
-      router.refresh();
-    } catch (e: any) {
-      console.error(e);
-      toast.error(e?.message ?? '글 삭제 실패');
+    // adminRequest reports failures itself, including the re-login prompt.
+    if (!(await adminRequest(`/api/admin/posts/${postId}`, 'DELETE'))) {
       setDeleting(false);
+      return;
     }
+    toast.success('글이 삭제되었습니다');
+    setOpen(false);
+    router.push('/');
+    router.refresh();
   };
 
   return (
     <>
       <button
+        ref={openerRef}
         type="button"
         onClick={() => setOpen(true)}
         aria-label="이 글 삭제"
@@ -55,7 +52,13 @@ export default function DeletePostButton({ postId, className }: Props) {
       </button>
 
       <Dialog open={open} onOpenChange={(v) => !deleting && setOpen(v)}>
-        <DialogContent className="sm:max-w-[420px]">
+        <DialogContent
+          className="sm:max-w-[420px]"
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            openerRef.current?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>이 글을 삭제할까요?</DialogTitle>
             <DialogDescription>

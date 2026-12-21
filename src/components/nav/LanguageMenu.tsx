@@ -6,6 +6,7 @@ import * as M from '@/components/ui/dropdown-menu';
 import { LANGUAGES, NAV_TEXT } from '@/config/nav-text';
 import { useSiteLocale } from '@/hooks/useSiteLocale';
 import { Locale } from '@/config/types';
+import { guardNavigation } from '@/components/admin/edit-session';
 
 // A quiet globe + language code button with a menu of language names.
 // On an About page it also switches to that language's page.
@@ -16,8 +17,12 @@ export function LanguageMenu() {
   const current = LANGUAGES.find((l) => l.locale === locale)!;
 
   const pick = (next: Locale) => {
-    setLocale(next);
-    if (/^\/about\/\w+/.test(pathname)) router.push(pathname.replace(/^\/about\/\w+/, `/about/${next}`));
+    if (!/^\/about\/\w+/.test(pathname)) return setLocale(next);
+    // Another language's About page: edits pending here would be lost.
+    guardNavigation(() => {
+      setLocale(next);
+      router.push(pathname.replace(/^\/about\/\w+/, `/about/${next}`));
+    });
   };
 
   return (

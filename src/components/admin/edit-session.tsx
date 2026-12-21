@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
@@ -39,6 +39,9 @@ type EditSession = {
   locale?: Locale;
   // Number of pending changes.
   count: number;
+  // Marks work in progress outside the session (e.g. an uploaded photo with
+  // typed details) so that leaving or closing asks first. `id` names the work.
+  hold: (id: string, on: boolean) => void;
   // `row` with its pending edits applied.
   read: (url: string, row: Row) => Row;
   // Stages one field of a row (`key` is the form key, e.g. "name_ko").
@@ -60,6 +63,7 @@ const NOT_ADMIN: EditSession = {
   preview: false,
   chrome: false,
   count: 0,
+  hold: () => {},
   read: (_url, row) => row,
   setField: () => {},
   create: () => '',
@@ -93,6 +97,13 @@ const EDIT_LANGUAGES = LANGUAGES.toSorted((a, b) => LOCALES.indexOf(a.locale) - 
 
 let nextId = 0;
 
+// Set by the mounted session: runs `go` at once, or after the admin confirms
+// leaving the pending changes behind.
+let guard: ((go: () => void, cancel?: () => void) => void) | null = null;
+
+// Wrap in-app navigation that is not a plain link (e.g. router.push).
+export const guardNavigation = (go: () => void) => (guard ? guard(go) : go());
+
 // Opens a field for typing: in place, or in the item's sheet when it is not
 // edited in place.
 export function openField(id: string, key: string) {
@@ -112,12 +123,33 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
   const [deletes, setDeletes] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
   const deleteRef = useRef<HTMLButtonElement>(null);
+  const confirmOpener = useRef<HTMLElement | null>(null);
+  // The bar's button swaps with "편집": focus follows it, not the page's top.
+  const barRef = useRef<HTMLDivElement>(null);
+  const editRef = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (editing === wasEditing.current) return;
+    wasEditing.current = editing;
+    if (editing) barRef.current?.querySelector<HTMLElement>('button, [role="switch"]')?.focus();
+    else editRef.current?.focus();
+  }, [editing]);
   const [locale, setLocale] = useState(pageLocale);
   const [blocked, setBlocked] = useState(false);
+  const [holds, setHolds] = useState<string[]>([]);
+  // Leaving the page with changes pending: what to do once confirmed.
+  const [leaving, setLeaving] = useState<{ go: () => void; cancel?: () => void } | null>(null);
   // The blank picked in the blocked dialog, opened once the dialog is gone.
   const target = useRef<Blank | null>(null);
 
+  const hold = useCallback(
+    (id: string, on: boolean) => setHolds((prev) => (prev.includes(id) === on ? prev : on ? [...prev, id] : prev.filter((h) => h !== id))),
+    []
+  );
+
   const count = Object.keys(updates).length + creates.length + deletes.length;
+  // Everything that would be lost by leaving: staged changes and work in progress.
+  const pending = count + holds.length;
 
   // What is missing per language, in the saved items (with their edits) and the
   // new ones, which are added in one language at a time.
@@ -139,11 +171,52 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
 
   // Pending changes live only in this tab: warn before leaving the page.
   useEffect(() => {
-    if (!count) return;
+    if (!pending) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [count]);
+  }, [pending]);
+
+  // The same for in-app navigation: links, router.push and the back button.
+  useEffect(() => {
+    if (!pending) return;
+    guard = (go, cancel) => setLeaving({ go, cancel });
+
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+      if (!a || (a.getAttribute('target') ?? '_self') !== '_self' || a.hasAttribute('download')) return;
+      const url = new URL((a as HTMLAnchorElement).href, location.href);
+      if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setLeaving({ go: () => router.push(url.pathname + url.search + url.hash) });
+    };
+    document.addEventListener('click', onClick, true);
+
+    // Back cannot be cancelled, so keep one extra history entry on top: going
+    // back lands on the page itself, which stays put until the admin agrees.
+    const pushEntry = () => history.pushState({ ...history.state, editGuard: true }, '');
+    if (!history.state?.editGuard) pushEntry();
+    const onPopState = (e: PopStateEvent) => {
+      if (history.state?.editGuard) return;
+      e.stopImmediatePropagation();
+      setLeaving({
+        go: () => {
+          window.removeEventListener('popstate', onPopState, true);
+          history.back();
+        },
+        cancel: pushEntry,
+      });
+    };
+    window.addEventListener('popstate', onPopState, true);
+
+    return () => {
+      guard = null;
+      document.removeEventListener('click', onClick, true);
+      window.removeEventListener('popstate', onPopState, true);
+    };
+  }, [pending, router]);
 
   const session: EditSession = {
     isAdmin: true,
@@ -152,6 +225,7 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
     chrome: editing && !preview,
     locale,
     count,
+    hold,
     read: (url, row) => (updates[url] ? { ...row, ...updates[url].values } : row),
     setField: (url, fields, row, key, value) => {
       if (url.startsWith('new:')) {
@@ -192,6 +266,11 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
     setDeletes([]);
   };
 
+  const stay = () => {
+    leaving?.cancel?.();
+    setLeaving(null);
+  };
+
   const finish = () => {
     setPreview(false);
     setEditing(false);
@@ -199,7 +278,7 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
   };
 
   const close = () => {
-    if (count && !confirm(`변경 ${count}개를 버릴까요?`)) return;
+    if (pending && !confirm(`변경 ${pending}개를 버릴까요?`)) return;
     discard();
     finish();
   };
@@ -208,15 +287,21 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
   // delete may need a fresh sign-in). What fails stays pending. Pending
   // deletes are confirmed in a dialog first.
   const save = async (confirmed = false) => {
+    if (holds.length) {
+      toast.error('작성 중인 사진을 추가하거나 취소해 주세요');
+      return;
+    }
     if (blocking.length) {
       setBlocked(true);
       return;
     }
+    // Only the changed keys are sent, so a field edited elsewhere meanwhile is
+    // not overwritten with the value this page loaded.
     const bodies = Object.entries(updates).map(([url, u]) => {
       const fields = editableFields(u.fields);
-      return { url, body: { ...toFormValues(fields, u.row), ...u.values }, fields };
+      return { url, body: u.values, fields, full: { ...toFormValues(fields, u.row), ...u.values } };
     });
-    const errors = bodies.flatMap(({ body, fields }) => validateFields(body, fields).errors);
+    const errors = bodies.flatMap(({ full, fields }) => validateFields(full, fields).errors);
     if (errors.length) {
       toast.error(`입력 필요: ${errors.join(', ')}`);
       return;
@@ -255,11 +340,15 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
 
   return (
     <Context.Provider value={session}>
-      {children}
+      {/* Typing during a save would be lost when the save finishes. */}
+      <div className="contents" inert={saving}>
+        {children}
+      </div>
       {/* Sticky, so it stops above the footer; the negative margin reaches into Main's bottom padding. */}
       <div className="pointer-events-none sticky bottom-6 z-40 -mb-6 flex justify-center px-3 *:pointer-events-auto print:hidden">
         {editing ? (
           <div
+            ref={barRef}
             className={cn(
               'flex h-[58px] items-center gap-1 rounded-full border bg-card pr-1.5 text-sm whitespace-nowrap shadow-md md:gap-4 md:pl-[22px] md:pr-2',
               locale ? 'pl-1.5' : 'pl-3.5'
@@ -310,7 +399,7 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
             </Button>
           </div>
         ) : (
-          <Button className="rounded-full shadow-lg" onClick={() => setEditing(true)}>
+          <Button ref={editRef} className="rounded-full shadow-lg" onClick={() => setEditing(true)}>
             <Pencil /> 편집
           </Button>
         )}
@@ -320,7 +409,12 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
           className="gap-6 border-0 bg-card max-sm:h-dvh max-sm:max-w-none max-sm:content-start sm:max-w-[360px] [&>button]:top-[30px] [&>button]:right-6 [&>button]:grid [&>button]:size-5 [&>button]:place-items-center [&>button]:rounded-full [&>button]:text-muted-foreground [&>button]:opacity-100"
           onOpenAutoFocus={(e) => {
             e.preventDefault();
+            confirmOpener.current = document.activeElement as HTMLElement | null;
             deleteRef.current?.focus();
+          }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            confirmOpener.current?.focus();
           }}
         >
           <DialogHeader className="space-y-2 text-left">
@@ -333,6 +427,36 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
             </Button>
             <Button ref={deleteRef} variant="destructive" className="shadow-none" onClick={() => save(true)}>
               삭제하고 저장
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!leaving} onOpenChange={(open) => !open && stay()}>
+        <DialogContent className="gap-6 border-0 bg-card sm:max-w-[360px]">
+          <DialogHeader className="space-y-2 text-left">
+            <DialogTitle className="pr-7 text-base leading-6 font-normal tracking-normal">변경 {pending}개를 버리고 이동할까요?</DialogTitle>
+            <DialogDescription>저장하지 않은 변경은 사라집니다.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-row justify-end gap-2 sm:space-x-0">
+            <Button
+              variant="secondary"
+              className="shadow-none"
+              onClick={stay}
+            >
+              계속 편집
+            </Button>
+            <Button
+              variant="destructive"
+              className="shadow-none"
+              onClick={() => {
+                const go = leaving?.go;
+                setLeaving(null);
+                discard();
+                finish();
+                go?.();
+              }}
+            >
+              버리고 이동
             </Button>
           </DialogFooter>
         </DialogContent>

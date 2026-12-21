@@ -1,14 +1,15 @@
 'use client';
 
-import { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { LOCALES, isIsoDate, localizedKey, type FieldDef } from '@/lib/admin-fields';
 import { cn } from '@/lib/utils';
-import DateEditor from './DateEditor';
 import { htmlToMarkdown, placeCaret } from './rich-text';
 import { useEditSession } from './edit-session';
+
+const DateEditor = lazy(() => import('./DateEditor'));
 
 const INPUT_CLASS = 'text-base font-normal text-foreground focus-visible:ring-foreground';
 // The inline textarea looks like the outlined text it replaces, so opening it
@@ -64,6 +65,15 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
   // Rich mode: markdown of the editor as it opened, to tell a real edit from
   // a round trip that only reformats.
   const richBase = useRef('');
+  // The field was closed with the keyboard: its text takes focus back, as
+  // the input that had it is gone. A blur or click away leaves focus alone.
+  const spanRef = useRef<HTMLSpanElement>(null);
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (open || !refocus.current) return;
+    refocus.current = false;
+    spanRef.current?.focus();
+  }, [open]);
   const raw = session.read(url, row)[field];
   const value = raw == null ? '' : String(raw);
 
@@ -114,10 +124,12 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
     if (isComposing(e)) return;
     if (e.key === 'Escape') {
       done.current = true;
+      refocus.current = !!value;
       setOpen(false);
       if (!value) onEmpty?.();
     } else if (e.key === 'Enter' && (!multiline || e.metaKey || e.ctrlKey)) {
       e.preventDefault();
+      refocus.current = !onEnter;
       if (commit(e.currentTarget.value, e.currentTarget.validity.badInput)) onEnter?.();
     }
   };
@@ -138,16 +150,19 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
 
   if (open && date) {
     return (
-      <DateEditor
-        value={value}
-        label={def?.label ?? field}
-        className={cn(spanClass, quiet && 'bg-secondary outline-solid outline-1')}
-        onDone={(next) => {
-          if (next !== null) return commit(next);
-          done.current = true;
-          setOpen(false);
-        }}
-      />
+      // The same text in the same box until the editor's code has loaded.
+      <Suspense fallback={<span className={cn(spanClass, quiet && 'bg-secondary outline-solid outline-1')}>{value || (def?.label ?? field)}</span>}>
+        <DateEditor
+          value={value}
+          label={def?.label ?? field}
+          className={cn(spanClass, quiet && 'bg-secondary outline-solid outline-1')}
+          onDone={(next) => {
+            if (next !== null) return commit(next);
+            done.current = true;
+            setOpen(false);
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -179,8 +194,12 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
             done.current = true;
+            refocus.current = true;
             setOpen(false);
-          } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) finish(e.currentTarget);
+          } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+            refocus.current = true;
+            finish(e.currentTarget);
+          }
         }}
         // Pasted text comes in plain, so no outside markup gets in.
         onPaste={(e) => {
@@ -219,6 +238,7 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
 
   return (
     <span
+      ref={spanRef}
       role="button"
       tabIndex={0}
       title={def?.label}

@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import { checkPermission } from '@/lib/auth';
+import { invalidatePublicData } from '@/lib/admin-api';
 import { supabaseAdmin } from '@/lib/supabase';
+import { hasPostUrlConflict } from '@/lib/supabase-function';
+import { checkMdx } from '@/lib/mdx-options';
+import plasticTheme from '@/../plastic-theme.json';
 
 export async function POST(req: Request) {
   if (!(await checkPermission())) {
@@ -34,12 +38,24 @@ export async function POST(req: Request) {
     }
 
     const trackId = meta.trackId ?? null;
+    const category = meta.category?.trim() || 'Daily';
+    const date = new Date().toISOString();
+
+    if (await hasPostUrlConflict(category, date)) {
+      return NextResponse.json({ message: '같은 카테고리에 오늘 날짜의 글이 이미 있어요. 글 주소가 겹치므로 다른 카테고리를 선택해 주세요.' }, { status: 409 });
+    }
+
+    // Drafts may hold broken MDX; publishing may not.
+    if (published) {
+      const mdxError = await checkMdx(content, plasticTheme);
+      if (mdxError) return NextResponse.json({ message: `MDX 오류: ${mdxError}` }, { status: 400 });
+    }
 
     const { data, error } = await supabase.rpc('create_post', {
       title: meta.title,
       description: meta.desc ?? '',
-      category: meta.category?.trim() || 'Daily',
-      date: new Date().toISOString(),
+      category,
+      date,
       track_id: trackId,
       thumbnail: meta.thumbnailUrl ?? '',
       content,
@@ -49,7 +65,7 @@ export async function POST(req: Request) {
 
     if (error) throw error;
 
-    const newPostId = (data as any)?.id ?? (data as any)?.post_id ?? null;
+    const newPostId = (data as any)?.post?.id ?? null;
     if (newPostId && meta.isHero) {
       const { error: heroErr } = await supabase
         .from('hero_post')
@@ -57,9 +73,12 @@ export async function POST(req: Request) {
       if (heroErr) console.error('hero_post insert failed', heroErr);
     }
 
+    invalidatePublicData();
     return NextResponse.json({ ok: true, data }, { status: 200 });
   } catch (e: any) {
     console.error(e);
+    // The post may be saved even though a later step failed.
+    invalidatePublicData();
     return NextResponse.json({ ok: false, message: e?.message ?? 'Internal Server Error' }, { status: 500 });
   }
 }

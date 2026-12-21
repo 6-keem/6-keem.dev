@@ -2,16 +2,21 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import type { Post } from '@/config/types';
+import { useReducedMotion } from 'framer-motion';
+import type { PostSummary } from '@/config/types';
+import OptimizedImage from '@/components/common/OptimizedImage';
 import ScrollTopLink from '@/components/common/ScrollTopLink';
 import { useNavigateAndScrollTop } from '@/lib/smooth-navigate';
 
 const AUTO_INTERVAL_MS = 10_000;
 
-export default function HeroSlider({ posts }: { posts: Post[] }) {
+export default function HeroSlider({ posts }: { posts: PostSummary[] }) {
   const navigate = useNavigateAndScrollTop();
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
+  // Hovered or holding focus: the slide stays put.
+  const [paused, setPaused] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   const go = useCallback(
     (dir: 'next' | 'prev') => {
@@ -22,22 +27,30 @@ export default function HeroSlider({ posts }: { posts: Post[] }) {
   );
 
   useEffect(() => {
-    if (posts.length <= 1) return;
+    if (posts.length <= 1 || paused || reduceMotion) return;
     const t = setInterval(() => go('next'), AUTO_INTERVAL_MS);
     return () => clearInterval(t);
-  }, [go, index, posts.length]);
+  }, [go, index, posts.length, paused, reduceMotion]);
 
   if (!posts.length) return null;
 
   const current = posts[index];
-  const slideClass = direction === 'next' ? 'slide-in-from-right-8' : 'slide-in-from-left-8';
+  const slideClass = direction === 'next' ? 'motion-safe:slide-in-from-right-8' : 'motion-safe:slide-in-from-left-8';
 
   return (
-    <section className="mx-auto mt-12 w-full max-w-[840px] overflow-x-clip px-5">
+    <section
+      className="mx-auto mt-12 w-full max-w-[840px] overflow-x-clip px-5"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false);
+      }}
+    >
       <ScrollTopLink href={`/blog/${current.category}/${current.date.toString()}`} className="group/hero block">
         {/* One column: chip, image, title, buttons. Two columns: the image spans every row on the right. */}
         <div className="grid grid-cols-1 min-[704px]:grid-cols-2 min-[704px]:grid-rows-[auto_1fr_auto] min-[704px]:gap-x-16">
-          <div key={`chip-${index}`} className={`mb-4 animate-in fade-in duration-1000 ${slideClass}`}>
+          <div key={`chip-${index}`} className={`mb-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-1000 ${slideClass}`}>
             <button
               type="button"
               onClick={(e) => {
@@ -52,17 +65,21 @@ export default function HeroSlider({ posts }: { posts: Post[] }) {
           </div>
           <div
             key={`img-${index}`}
-            className={`mb-5 min-[704px]:mb-0 min-[704px]:col-start-2 min-[704px]:row-start-1 min-[704px]:row-span-3 w-full h-[303px] rounded-2xl overflow-hidden bg-muted animate-in fade-in duration-1000 ${slideClass}`}
+            className={`mb-5 min-[704px]:mb-0 min-[704px]:col-start-2 min-[704px]:row-start-1 min-[704px]:row-span-3 relative w-full h-[303px] rounded-2xl overflow-hidden bg-muted motion-safe:animate-in motion-safe:fade-in motion-safe:duration-1000 ${slideClass}`}
           >
             {current.thumbnail && (
-              <img
+              <OptimizedImage
                 src={current.thumbnail}
                 alt={current.title}
+                fill
+                sizes="(min-width: 704px) 368px, calc(100vw - 40px)"
+                preload={index === 0}
+                fetchPriority={index === 0 ? 'high' : undefined}
                 className="w-full h-full object-cover transition-transform duration-300 group-hover/hero:scale-[1.12]"
               />
             )}
           </div>
-          <div key={`text-${index}`} className={`min-[704px]:col-start-1 min-[704px]:row-start-2 animate-in fade-in duration-1000 ${slideClass}`}>
+          <div key={`text-${index}`} className={`min-[704px]:col-start-1 min-[704px]:row-start-2 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-1000 ${slideClass}`}>
             <h1 className="text-5xl font-extrabold text-foreground leading-none mb-5 line-clamp-2 transition-colors duration-200 group-hover/hero:text-title-hover">
               {current.title}
             </h1>

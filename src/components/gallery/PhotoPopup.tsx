@@ -1,22 +1,29 @@
 import { Photo } from "@/config/types";
 import { useState, useEffect, useRef } from "react";
 import { XIcon } from "lucide-react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useSiteLocale } from "@/hooks/useSiteLocale";
 
 const DATE_LOCALE = { ko: "ko-KR", jp: "ja-JP", en: "en-US" } as const;
 const OFFSET = 12;
 
 // "2024-02-14" -> "2024년 2월" / "2024年2月" / "Feb 2024"
-const formatMonth = (takenOn: string | undefined, locale: keyof typeof DATE_LOCALE) => {
+export const formatMonth = (takenOn: string | undefined, locale: keyof typeof DATE_LOCALE) => {
     if (!takenOn) return "";
-    const date = new Date(takenOn);
-    if (Number.isNaN(date.getTime())) return "";
+    // Built from the parts and shown in UTC, so no time zone moves the month.
+    const [, y, m] = /^(\d{4})-(\d{2})/.exec(takenOn) ?? [];
+    if (!y || Number(m) < 1 || Number(m) > 12) return "";
+    const date = new Date(Date.UTC(Number(y), Number(m) - 1, 1));
     return date.toLocaleDateString(DATE_LOCALE[locale], {
         year: "numeric",
         month: locale === "en" ? "short" : "long",
         timeZone: "UTC",
     });
 };
+
+// Name of a photo for screen readers: its title, else where and when it was taken.
+export const photoLabel = (photo: Photo, locale: keyof typeof DATE_LOCALE) =>
+    photo.title || [photo.location, formatMonth(photo.takenOn, locale)].filter(Boolean).join(" · ");
 
 export const PhotoPopup = ({
     photo,
@@ -33,6 +40,7 @@ export const PhotoPopup = ({
     const wrapperRef = useRef<HTMLDivElement>(null);
     const tipRef = useRef<HTMLDivElement>(null);
 
+    const label = photoLabel(photo, locale);
     const caption = [photo.location, formatMonth(photo.takenOn, locale)]
         .filter(Boolean)
         .join(" · ");
@@ -55,18 +63,6 @@ export const PhotoPopup = ({
         setTimeout(onClose, 300);
     };
 
-    const closeRef = useRef(handleClose);
-    useEffect(() => {
-        closeRef.current = handleClose;
-    });
-    useEffect(() => {
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") closeRef.current();
-        };
-        window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, []);
-
     // Follows the cursor, flipped to the other side near the photo's edge.
     const moveTip = (e: React.MouseEvent) => {
         const wrapper = wrapperRef.current;
@@ -82,10 +78,13 @@ export const PhotoPopup = ({
     };
 
     return (
-        <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={photo.title || caption || undefined}
+        <DialogPrimitive.Portal>
+        <DialogPrimitive.Content
+            aria-describedby={undefined}
+            onEscapeKeyDown={(e) => {
+                e.preventDefault();
+                handleClose();
+            }}
             className={`fixed inset-0 z-50 flex items-center justify-center bg-black md:bg-black/80 transition-all duration-300 ${
                 isClosing ? "opacity-0" : "opacity-100"
             }`}
@@ -93,6 +92,7 @@ export const PhotoPopup = ({
                 if (e.target === e.currentTarget) handleClose();
             }}
         >
+            <DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
             <div
                 ref={wrapperRef}
                 className={`group relative flex max-h-dvh max-w-full flex-col overflow-hidden md:max-h-[calc(100dvh-3rem)] md:w-[512px] md:rounded-lg md:shadow-lg transform transition-all duration-300 ${
@@ -108,7 +108,7 @@ export const PhotoPopup = ({
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                             src={photo.thumbnail}
-                            alt={photo.title}
+                            alt={label}
                             draggable={false}
                             className="block h-auto w-auto max-h-dvh max-w-full object-contain md:max-h-none md:w-full"
                             onMouseEnter={moveTip}
@@ -147,6 +147,7 @@ export const PhotoPopup = ({
                     </>
                 )}
             </div>
-        </div>
+        </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
     );
 };

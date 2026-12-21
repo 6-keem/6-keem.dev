@@ -1,5 +1,5 @@
 import { Gallery } from "@/components/gallery/Gallery";
-import { baseDomain, blogName, blogThumbnailURL } from "@/config/const";
+import { baseDomain, blogDesc, blogName } from "@/config/const";
 import GalleryAdmin from "@/components/gallery/GalleryAdmin";
 import { checkPermission } from "@/lib/auth";
 import { EditSessionProvider } from "@/components/admin/edit-session";
@@ -8,19 +8,20 @@ import { Metadata } from "next";
 
 export async function generateMetadata(): Promise<Metadata> {
     const title = `갤러리 | ${blogName}`;
-    const url = baseDomain;
-    const thumbnailURL = blogThumbnailURL;
+    const url = `${baseDomain}/gallery`;
 
     return {
         title,
+        description: blogDesc,
+        alternates: { canonical: url },
         openGraph: {
             title,
+            description: blogDesc,
             url,
-            images: [thumbnailURL],
         },
         twitter: {
             title,
-            images: [thumbnailURL],
+            description: blogDesc,
         },
     };
 }

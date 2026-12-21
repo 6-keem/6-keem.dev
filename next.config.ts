@@ -5,6 +5,15 @@ const nextConfig: NextConfig = {
   transpilePackages: ['next-mdx-remote'],
 
   images: {
+    // Vercel Hobby allows 5,000 transformations a month (one per image, width,
+    // quality and format). Five widths, one quality and WebP only keep ~235 photos
+    // plus the post thumbnails at roughly 1,100 variants at most. Stored files get a
+    // new path when replaced, so optimized copies can live for a year.
+    imageSizes: [200, 400],
+    deviceSizes: [640, 828, 1200],
+    qualities: [75],
+    formats: ['image/webp'],
+    minimumCacheTTL: 31_536_000,
     remotePatterns: [
       {
         protocol: 'https',

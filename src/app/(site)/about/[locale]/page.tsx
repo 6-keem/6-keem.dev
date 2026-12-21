@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getProjectRows, getProjectTrash, PROJECT_FIELDS } from '@/lib/project';
 import { toProject } from '@/lib/project-view';
 import { DATAS, type Locale } from '@/config/types';
+import { baseDomain } from '@/config/const';
 import { cn } from '@/lib/utils';
 import { ProjectBody } from '@/components/project-detail/project-body';
 import { checkPermission } from '@/lib/auth';
@@ -26,6 +27,9 @@ import {
 
 type Props = Promise<{ locale: Locale }>;
 
+// The route segment 'jp' is the language ja.
+const HTML_LANG: Record<Locale, string> = { ko: 'ko', en: 'en', jp: 'ja' };
+
 export function generateStaticParams() {
   return (Object.keys(DATAS) as Locale[]).map((locale) => ({ locale }));
 }
@@ -34,9 +38,29 @@ export async function generateMetadata({ params }: { params: Props }): Promise<M
   const { locale } = await params;
   if (!Object.hasOwn(DATAS, locale)) return {};
   const { profile } = await getResume();
+  const title = `${loc(profile, 'name', locale)} | ${loc(profile, 'about', locale)}`;
+  // The summary is Markdown; the description is plain text.
+  const description = loc(profile, 'summary', locale)
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`#>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160);
+  const url = `${baseDomain}/about/${locale}`;
   return {
-    title: `${loc(profile, 'name', locale)} | ${loc(profile, 'about', locale)}`,
-    description: loc(profile, 'summary', locale),
+    title,
+    description,
+    alternates: {
+      canonical: url,
+      languages: {
+        ...Object.fromEntries(
+          (Object.keys(DATAS) as Locale[]).map((l) => [HTML_LANG[l], `${baseDomain}/about/${l}`])
+        ),
+        'x-default': `${baseDomain}/about/ko`,
+      },
+    },
+    openGraph: { title, description, url, type: 'profile', locale: HTML_LANG[locale] },
+    twitter: { title, description },
   };
 }
 
@@ -109,7 +133,7 @@ export default async function AboutPage({ params }: { params: Props }) {
 
   return (
     <EditSessionProvider isAdmin={isAdmin} locale={locale} saved={saved}>
-      <main className="mx-auto w-full max-w-[808px] px-5 py-16 md:px-6 print:max-w-none print:p-12 print:pt-0">
+      <main lang={HTML_LANG[locale]} className="mx-auto w-full max-w-[808px] px-5 py-16 md:px-6 print:max-w-none print:p-12 print:pt-0">
         <ProfileHeader profile={profile} socials={resume.social} locale={locale}>
           {sectionTools('social', '링크', { sort_order: resume.social.length }, { className: 'mt-0' })}
         </ProfileHeader>

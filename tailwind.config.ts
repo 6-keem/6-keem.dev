@@ -20,7 +20,7 @@ const config = {
     },
     extend: {
       fontFamily: {
-        pretendard: ['Pretendard'],
+        pretendard: ['Pretendard Variable', 'Pretendard'],
       },
       colors: {
         border: 'hsl(var(--border))',

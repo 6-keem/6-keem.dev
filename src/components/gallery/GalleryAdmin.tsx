@@ -12,6 +12,7 @@ import { useEditSession } from '@/components/admin/edit-session';
 import { editableFields, toFormValues, validateFields, type FieldDef } from '@/lib/admin-fields';
 import { adminRequest } from '@/lib/admin-client';
 import { cn } from '@/lib/utils';
+import { GALLERY_ENDPOINT } from './constants';
 
 type Row = Record<string, unknown> & { id: number; thumbnail: string };
 
@@ -24,7 +25,6 @@ type Props = {
 // An uploaded file whose details are still being filled in (not staged yet).
 type Draft = { key: number; path: string; thumbnail: string; values: Record<string, string> };
 
-export const GALLERY_ENDPOINT = '/api/admin/gallery';
 const today = () => new Date().toISOString().slice(0, 10);
 
 // Deletes an uploaded file that will not be saved. The server keeps it if a
@@ -70,6 +70,14 @@ export default function GalleryAdmin({ fields, items, trash }: Props) {
   useEffect(() => {
     draftPaths.current = drafts.map((d) => d.path);
   }, [drafts]);
+
+  // A draft with details typed in is work that closing would lose.
+  const typed = drafts.some((d) => editable.some((f) => f.name !== 'taken_on' && d.values[f.name]?.trim()));
+  const { hold } = session;
+  useEffect(() => {
+    hold('gallery-draft', typed);
+    return () => hold('gallery-draft', false);
+  }, [typed, hold]);
 
   // Closing edit mode drops the drafts along with the session's changes.
   useEffect(() => {

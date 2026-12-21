@@ -19,6 +19,9 @@ export interface PostDetail {
 
 export interface Post extends PostInfo, PostDetail {}
 
+// What the post lists show: no content or tags, so they are not sent to the browser.
+export type PostSummary = Pick<PostInfo, 'id' | 'title' | 'category' | 'description' | 'date' | 'thumbnail' | 'published'>;
+
 export interface TrackInfo {
   id: number;
   trackName: string;
