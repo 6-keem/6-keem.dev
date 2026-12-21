@@ -16,6 +16,7 @@ export async function GET(request: NextRequest) {
   const date = searchParams.get('date') ?? null;
 
   const badge = await BlogBadge({ width, height, date, category });
+  if (!badge) return new Response('Not found', { status: 404 });
   return new Response(badge, {
     status: 200,
     headers: {

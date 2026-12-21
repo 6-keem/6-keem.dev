@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { adminRequest } from '@/lib/admin-client';
 import {
   Dialog,
   DialogContent,
@@ -25,21 +26,15 @@ export default function DeletePostButton({ postId, className }: Props) {
 
   const onConfirm = async () => {
     setDeleting(true);
-    try {
-      const res = await fetch(`/api/admin/posts/${postId}`, { method: 'DELETE' });
-      if (!res.ok) {
-        const { message } = await res.json().catch(() => ({ message: '삭제 실패' }));
-        throw new Error(message ?? '삭제 실패');
-      }
-      toast.success('글이 삭제되었습니다');
-      setOpen(false);
-      router.push('/');
-      router.refresh();
-    } catch (e: any) {
-      console.error(e);
-      toast.error(e?.message ?? '글 삭제 실패');
+    // adminRequest reports failures itself, including the re-login prompt.
+    if (!(await adminRequest(`/api/admin/posts/${postId}`, 'DELETE'))) {
       setDeleting(false);
+      return;
     }
+    toast.success('글이 삭제되었습니다');
+    setOpen(false);
+    router.push('/');
+    router.refresh();
   };
 
   return (

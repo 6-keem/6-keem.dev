@@ -18,6 +18,9 @@ type UploadResponse = { url: string; path: string };
 
 const DRAFT_KEY = (postId: string | null) => `editor-draft:${postId ?? 'new'}`;
 
+// Edits made while the restore offer is still open go here, so the older draft stays untouched.
+const ASIDE_KEY = (postId: string | null) => `${DRAFT_KEY(postId)}:unrestored`;
+
 const EMPTY_META: PostMeta = { title: '', tags: [], desc: '', trackId: null, trackName: '', thumbnailUrl: '', category: '', isHero: false };
 
 // Field-by-field so key order never makes two equal posts look different.
@@ -127,7 +130,7 @@ export default function WriteClient({ postId }: WriteClientProps) {
         thumb.setThumbnailPreview?.(thumbUrl);
 
         // Never replace the server text with a local draft on its own: offer it.
-        const draft = readDraft(DRAFT_KEY(postId));
+        const draft = readDraft(DRAFT_KEY(postId)) ?? readDraft(ASIDE_KEY(postId));
         if (draft && snapshot(draft.meta, draft.content) !== baselineRef.current) {
           offerPendingRef.current = true;
           const when = new Date(draft.savedAt).toLocaleString('ko-KR');
@@ -148,6 +151,7 @@ export default function WriteClient({ postId }: WriteClientProps) {
               onClick: () => {
                 offerPendingRef.current = false;
                 localStorage.removeItem(DRAFT_KEY(postId));
+                localStorage.removeItem(ASIDE_KEY(postId));
               },
             },
             onDismiss: () => {
@@ -156,6 +160,7 @@ export default function WriteClient({ postId }: WriteClientProps) {
           });
         } else if (draft) {
           localStorage.removeItem(DRAFT_KEY(postId));
+          localStorage.removeItem(ASIDE_KEY(postId));
         }
         draftRestoredRef.current = true;
       })();
@@ -191,9 +196,16 @@ export default function WriteClient({ postId }: WriteClientProps) {
   }, [postId]);
 
   useEffect(() => {
-    if (!draftRestoredRef.current || offerPendingRef.current) return;
+    if (!draftRestoredRef.current) return;
     const handle = setTimeout(() => {
       try {
+        if (offerPendingRef.current) {
+          // Back up new edits without touching the draft being offered.
+          if (snapshot(meta, content) !== baselineRef.current) {
+            localStorage.setItem(ASIDE_KEY(postId), JSON.stringify({ meta, content, savedAt: Date.now() }));
+          }
+          return;
+        }
         if (snapshot(meta, content) === baselineRef.current) {
           localStorage.removeItem(DRAFT_KEY(postId));
           return;
@@ -292,6 +304,7 @@ export default function WriteClient({ postId }: WriteClientProps) {
 
         try {
           localStorage.removeItem(DRAFT_KEY(postId));
+          localStorage.removeItem(ASIDE_KEY(postId));
         } catch (e) {
           console.error(e);
         }

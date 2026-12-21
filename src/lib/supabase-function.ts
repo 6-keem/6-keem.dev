@@ -49,7 +49,7 @@ export async function getCategoryList(): Promise<string[]> {
   return (data ?? []) as string[];
 }
 
-function formatPostDate(raw: string): string {
+export function formatPostDate(raw: string): string {
   return new Date(raw)
     .toLocaleDateString('ja-JP', {
       year: 'numeric',
@@ -159,7 +159,9 @@ export async function getPostDetail(
       .select('*, post_detail:post_detail!post_detail_post_id_fkey(*)')
       .eq('category', filter_category);
     if (error) throw error;
-    const matched = (data ?? []).find((row: any) => formatPostDate(row.date) === normalizedDate);
+    // Two posts can share a URL (category + date); show the published one.
+    const matches = (data ?? []).filter((row: any) => formatPostDate(row.date) === normalizedDate);
+    const matched = matches.find((row: any) => row.published) ?? matches[0];
     return matched ? [mapJoinedRow(matched)] : [];
   }
 
@@ -200,4 +202,13 @@ export async function getTrackDetail(trackId: number): Promise<TrackDetail | nul
     description: data.description,
     thumbnailUrl: data.thumbnail_url,
   };
+}
+
+// A post URL is only category + date, so a second post with the same pair would
+// be unreachable. True when another post (not `excludeId`) already uses it.
+export async function hasPostUrlConflict(category: string, date: string, excludeId?: number): Promise<boolean> {
+  const { data, error } = await supabaseAdmin().from('post').select('id, date').eq('category', category);
+  if (error) throw error;
+  const day = formatPostDate(date);
+  return (data ?? []).some((row: { id: number; date: string }) => row.id !== excludeId && formatPostDate(row.date) === day);
 }
