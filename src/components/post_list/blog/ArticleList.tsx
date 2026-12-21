@@ -31,7 +31,7 @@ function ArticleItem({
               e.stopPropagation();
               navigate(`/blog/${post.category}`);
             }}
-            className="inline-block text-sm font-semibold text-brand bg-brand-soft rounded-full px-2.5 py-1 transition-transform duration-200 hover:scale-110"
+            className="inline-block text-sm font-semibold text-brand bg-brand-soft rounded-md px-2.5 py-1 transition-transform duration-200 hover:scale-110"
           >
             {post.category}
           </button>
