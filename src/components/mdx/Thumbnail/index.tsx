@@ -4,6 +4,8 @@ export const Thumbnail = (object : any) => {
     const filename = tokens[tokens.length-1]
     return (
         <img
+            loading="lazy"
+            decoding="async"
             src={`${src}`}
             style={{ 
                 width: "100%" ,
