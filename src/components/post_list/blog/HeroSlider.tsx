@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Post } from '@/config/types';
-import ChevronIcon from './ChevronIcon';
 import ScrollTopLink from '@/components/common/ScrollTopLink';
 import { useNavigateAndScrollTop } from '@/lib/smooth-navigate';
 
@@ -33,10 +33,10 @@ export default function HeroSlider({ posts }: { posts: Post[] }) {
   const slideClass = direction === 'next' ? 'slide-in-from-right-8' : 'slide-in-from-left-8';
 
   return (
-    <section className="mx-auto mt-12 w-full max-w-[1130px] overflow-x-clip px-4 md:px-12">
+    <section className="mx-auto mt-12 w-full max-w-[840px] overflow-x-clip px-5">
       <ScrollTopLink href={`/blog/${current.category}/${current.date.toString()}`} className="group/hero block">
         {/* One column: chip, image, title, buttons. Two columns: the image spans every row on the right. */}
-        <div className="grid grid-cols-1 md:grid-cols-2 md:grid-rows-[auto_1fr_auto] md:gap-x-16 md:min-h-[260px]">
+        <div className="grid grid-cols-1 min-[704px]:grid-cols-2 min-[704px]:grid-rows-[auto_1fr_auto] min-[704px]:gap-x-16">
           <div key={`chip-${index}`} className={`mb-4 animate-in fade-in duration-1000 ${slideClass}`}>
             <button
               type="button"
@@ -52,7 +52,7 @@ export default function HeroSlider({ posts }: { posts: Post[] }) {
           </div>
           <div
             key={`img-${index}`}
-            className={`mb-5 md:mb-0 md:col-start-2 md:row-start-1 md:row-span-3 md:self-stretch w-full aspect-[1.6/1] rounded-[20px] overflow-hidden bg-muted animate-in fade-in duration-1000 ${slideClass}`}
+            className={`mb-5 min-[704px]:mb-0 min-[704px]:col-start-2 min-[704px]:row-start-1 min-[704px]:row-span-3 w-full h-[303px] rounded-2xl overflow-hidden bg-muted animate-in fade-in duration-1000 ${slideClass}`}
           >
             {current.thumbnail && (
               <img
@@ -62,15 +62,15 @@ export default function HeroSlider({ posts }: { posts: Post[] }) {
               />
             )}
           </div>
-          <div key={`text-${index}`} className={`md:col-start-1 md:row-start-2 animate-in fade-in duration-1000 ${slideClass}`}>
-            <h1 className="text-4xl md:text-5xl font-extrabold text-foreground leading-tight md:leading-none mb-5 line-clamp-2 transition-colors duration-200 group-hover/hero:text-title-hover">
+          <div key={`text-${index}`} className={`min-[704px]:col-start-1 min-[704px]:row-start-2 animate-in fade-in duration-1000 ${slideClass}`}>
+            <h1 className="text-5xl font-extrabold text-foreground leading-none mb-5 line-clamp-2 transition-colors duration-200 group-hover/hero:text-title-hover">
               {current.title}
             </h1>
             {current.description && (
-              <p className="text-base md:text-lg text-muted-foreground leading-relaxed line-clamp-2">{current.description}</p>
+              <p className="text-lg text-muted-foreground leading-[29px] line-clamp-2">{current.description}</p>
             )}
           </div>
-          <div className="md:col-start-1 md:row-start-3 flex gap-3 pt-8">
+          <div className="min-[704px]:col-start-1 min-[704px]:row-start-3 flex gap-3 pt-8">
             <button
               type="button"
               onClick={(e) => {
@@ -81,7 +81,7 @@ export default function HeroSlider({ posts }: { posts: Post[] }) {
               aria-label="이전"
               className="w-12 h-12 rounded-full bg-secondary text-muted-foreground flex items-center justify-center transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-700"
             >
-              <ChevronIcon direction="left" size={16} />
+              <ChevronLeft size={24} />
             </button>
             <button
               type="button"
@@ -93,7 +93,7 @@ export default function HeroSlider({ posts }: { posts: Post[] }) {
               aria-label="다음"
               className="w-12 h-12 rounded-full bg-secondary text-muted-foreground flex items-center justify-center transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-700"
             >
-              <ChevronIcon direction="right" size={16} />
+              <ChevronRight size={24} />
             </button>
           </div>
         </div>

@@ -49,7 +49,7 @@ const TrackPage = async ({ params }: { params: Props }) => {
         postCount={posts.length}
       />
 
-      <section className="mx-auto mt-16 mb-24 w-full max-w-[1130px] px-4 md:px-12">
+      <section className="mx-auto mt-16 mb-24 w-full max-w-[840px] px-5">
         <ArticleList posts={orderedPosts} title="에피소드" />
       </section>
     </>
