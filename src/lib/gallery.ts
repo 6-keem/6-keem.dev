@@ -56,6 +56,7 @@ export const getPhotoList = unstable_cache(async (): Promise<Photo[]> => {
     title: row.title ?? '',
     tags: row.tags,
     location: row.location ?? '',
+    takenOn: row.taken_on,
   }));
 }, ['photo-list'], { tags: [PUBLIC_DATA_TAG] });
 

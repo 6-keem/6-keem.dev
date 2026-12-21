@@ -70,4 +70,5 @@ export interface Photo {
   thumbnail: string;
   tags: string[];
   location: string;
+  takenOn?: string;
 }

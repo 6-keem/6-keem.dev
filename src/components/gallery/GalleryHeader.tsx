@@ -1,12 +1,14 @@
-import { Location } from './Gallery';
+'use client';
 
-const GalleryHeader = ({ location }: { location: Location }) => {
+import { useSiteLocale } from '@/hooks/useSiteLocale';
+
+const TITLE = { ko: 'Flashback', en: 'Flashback', jp: 'フラッシュバック' } as const;
+
+const GalleryHeader = () => {
+  const { locale } = useSiteLocale();
   return (
     <section className="flex flex-col mb-16 items-center justify-center">
-      <div>
-        <div className="inline-block text-2xl sm:text-4xl font-semibold mb-2 text-primary">フラッシュバック</div>
-      </div>
-      <div className="text-xl sm:text-2xl font-thin">{`${location}`}</div>
+      <h1 className="inline-block text-2xl sm:text-4xl font-semibold text-primary">{TITLE[locale]}</h1>
     </section>
   );
 };

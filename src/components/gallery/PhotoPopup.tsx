@@ -1,7 +1,22 @@
 import { Photo } from "@/config/types";
-import { Card, CardContent, CardFooter, CardHeader } from "../ui/card";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { XIcon } from "lucide-react";
+import { useSiteLocale } from "@/hooks/useSiteLocale";
+
+const DATE_LOCALE = { ko: "ko-KR", jp: "ja-JP", en: "en-US" } as const;
+const OFFSET = 12;
+
+// "2024-02-14" -> "2024년 2월" / "2024年2月" / "Feb 2024"
+const formatMonth = (takenOn: string | undefined, locale: keyof typeof DATE_LOCALE) => {
+    if (!takenOn) return "";
+    const date = new Date(takenOn);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleDateString(DATE_LOCALE[locale], {
+        year: "numeric",
+        month: locale === "en" ? "short" : "long",
+        timeZone: "UTC",
+    });
+};
 
 export const PhotoPopup = ({
     photo,
@@ -10,17 +25,23 @@ export const PhotoPopup = ({
     photo: Photo;
     onClose: () => void;
 }) => {
+    const { locale } = useSiteLocale();
     const [imageLoaded, setImageLoaded] = useState(false);
-    const [imageRatio, setImageRatio] = useState(1);
     const [isClosing, setIsClosing] = useState(false);
     const [isOpening, setIsOpening] = useState(true);
+    const [tip, setTip] = useState<{ x: number; y: number } | null>(null);
+    const wrapperRef = useRef<HTMLDivElement>(null);
+    const tipRef = useRef<HTMLDivElement>(null);
+
+    const caption = [photo.location, formatMonth(photo.takenOn, locale)]
+        .filter(Boolean)
+        .join(" · ");
 
     useEffect(() => {
         const img = new Image();
         img.onload = () => {
-            setImageRatio(img.width / img.height);
             setImageLoaded(true);
-            setTimeout(() => setIsOpening(false), 50); // Start opening animation after a short delay
+            setTimeout(() => setIsOpening(false), 50);
         };
         img.src = photo.thumbnail;
 
@@ -31,17 +52,50 @@ export const PhotoPopup = ({
 
     const handleClose = () => {
         setIsClosing(true);
-        setTimeout(onClose, 300); // Execute onClose after animation ends
+        setTimeout(onClose, 300);
+    };
+
+    const closeRef = useRef(handleClose);
+    useEffect(() => {
+        closeRef.current = handleClose;
+    });
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") closeRef.current();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, []);
+
+    // Follows the cursor, flipped to the other side near the photo's edge.
+    const moveTip = (e: React.MouseEvent) => {
+        const wrapper = wrapperRef.current;
+        if (!wrapper) return;
+        const rect = wrapper.getBoundingClientRect();
+        const tw = tipRef.current?.offsetWidth ?? 0;
+        const th = tipRef.current?.offsetHeight ?? 0;
+        let x = e.clientX - rect.left + OFFSET;
+        let y = e.clientY - rect.top + OFFSET;
+        if (x + tw > rect.width) x = e.clientX - rect.left - OFFSET - tw;
+        if (y + th > rect.height) y = e.clientY - rect.top - OFFSET - th;
+        setTip({ x: Math.max(0, x), y: Math.max(0, y) });
     };
 
     return (
         <div
-            className={`fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 transition-all duration-300 ${
+            role="dialog"
+            aria-modal="true"
+            aria-label={photo.title || caption || undefined}
+            className={`fixed inset-0 z-50 flex items-center justify-center bg-black md:bg-black/50 transition-all duration-300 ${
                 isClosing ? "opacity-0" : "opacity-100"
             }`}
+            onClick={(e) => {
+                if (e.target === e.currentTarget) handleClose();
+            }}
         >
-            <Card
-                className={`w-full w-auto h-auto  overflow-auto bg-zinc-100 dark:bg-zinc-900 transform transition-all duration-300 ${
+            <div
+                ref={wrapperRef}
+                className={`group relative flex max-h-dvh max-w-full items-center justify-center overflow-auto md:max-h-[calc(100dvh-2rem)] md:max-w-[calc(100vw-2rem)] md:rounded-lg transform transition-all duration-300 ${
                     isClosing
                         ? "scale-75 opacity-0"
                         : isOpening
@@ -49,52 +103,48 @@ export const PhotoPopup = ({
                         : "scale-100 opacity-100"
                 }`}
             >
-                <CardHeader className="p-0 px-4 pt-4 space-y-0">
-                    <div className="flex gap-1.5">
-                        <button
-                            className="w-3 h-3 flex items-center justify-center text-sm font-semibold text-white bg-red-500 rounded-full hover:bg-red-600"
-                            onClick={handleClose}
-                        />
-                        <button
-                            className="w-3 h-3 flex items-center justify-center text-sm font-semibold text-white bg-yellow-500 rounded-full hover:bg-yellow-600"
-                            onClick={() => {}}
-                        />
-                        <button
-                            className="w-3 h-3 flex items-center justify-center text-sm font-semibold text-white bg-green-500 rounded-full hover:bg-green-600"
-                            onClick={() =>
-                                window.open(photo.thumbnail, "_blank")
-                            }
-                        />
-                    </div>
-                </CardHeader>
-                <CardContent className="p-4">
-                    {imageLoaded && (
-                        <div className="flex justify-center items-center">
-                            <img
-                                src={photo.thumbnail}
-                                alt={photo.title}
-                                className={`w-auto h-auto max-w-full max-h-[60vh] object-contain rounded-md transition-all duration-300 ${
-                                    isOpening
-                                        ? "scale-95 opacity-0"
-                                        : "scale-100 opacity-100"
-                                }`}
-                            />
+                {imageLoaded && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                        src={photo.thumbnail}
+                        alt={photo.title}
+                        draggable={false}
+                        className="block h-auto w-auto max-h-dvh max-w-full object-contain md:max-h-[calc(100dvh-2rem)] md:max-w-[calc(100vw-2rem)]"
+                        onMouseEnter={moveTip}
+                        onMouseMove={moveTip}
+                        onMouseLeave={() => setTip(null)}
+                    />
+                )}
+                <button
+                    type="button"
+                    aria-label="Close"
+                    className="absolute right-2 top-2 flex size-9 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity hover:bg-black/80 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                    onMouseEnter={() => setTip(null)}
+                    onClick={handleClose}
+                >
+                    <XIcon className="size-5" />
+                </button>
+                {caption && (
+                    <>
+                        <div
+                            ref={tipRef}
+                            aria-hidden
+                            className="pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-md bg-foreground px-2.5 py-1.5 text-xs font-medium text-background [@media(hover:none)]:hidden"
+                            style={{
+                                transform: `translate(${tip?.x ?? 0}px, ${tip?.y ?? 0}px)`,
+                                visibility: tip ? "visible" : "hidden",
+                            }}
+                        >
+                            {caption}
                         </div>
-                    )}
-                    <div className="flex flex-wrap mt-3">
-                        {photo.tags &&
-                            photo.tags.map((tag, index) => (
-                                <div
-                                    key={tag + index}
-                                    className={`
-                                    rounded-full px-2 py-1 m-0.5 text-center text-xs transition-colors md:text-sm bg-zinc-200 dark:bg-zinc-800 text-text-selected`}
-                                >
-                                    <span className="font-medium">{`# ${tag}`}</span>
-                                </div>
-                            ))}
-                    </div>
-                </CardContent>
-            </Card>
+                        <div className="pointer-events-none absolute inset-x-2 bottom-2 hidden justify-center [@media(hover:none)]:flex">
+                            <span className="rounded-md bg-foreground px-2.5 py-1.5 text-xs font-medium text-background">
+                                {caption}
+                            </span>
+                        </div>
+                    </>
+                )}
+            </div>
         </div>
     );
 };
