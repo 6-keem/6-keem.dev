@@ -12,14 +12,15 @@ const monthFormat = {
   jp: 'yyyy年 M月',
 };
 
-const presentLang = {
-  en: 'present',
+// End of an ongoing period (no end date).
+export const presentLang = {
+  en: 'Present',
   ko: '현재',
   jp: '現在',
 };
 
 // An unsaved edit may not be a valid month yet: show it as typed.
-function month(value: string, locale: Locale) {
+export function month(value: string, locale: Locale) {
   try {
     return format(value, monthFormat[locale]);
   } catch {

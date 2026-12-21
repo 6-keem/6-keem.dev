@@ -5,6 +5,9 @@ import { SOCIAL_ICONS } from '@/components/about/social-icons';
 
 const sortOrder: FieldDef = { name: 'sort_order', label: '순서', kind: 'number' };
 
+// Label of each tech stack row: resume_skill.line is an index into this list.
+export const SKILL_GROUPS = ['Frontend', 'Backend', 'Database', 'Tools'];
+
 export const PROFILE_FIELDS: FieldDef[] = [
   { name: 'name', label: '이름', localized: true },
   { name: 'initials', label: '이니셜', localized: true },
@@ -68,7 +71,13 @@ export const RESUME_SECTIONS = {
     fields: [
       { name: 'name', label: '이름', required: true },
       { name: 'badge_url', label: '배지 이미지 URL', required: true },
-      { name: 'line', label: '줄 번호', kind: 'number' },
+      {
+        name: 'line',
+        label: '그룹',
+        kind: 'number',
+        required: true,
+        options: SKILL_GROUPS.map((label, i) => ({ value: String(i), label })),
+      },
       sortOrder,
     ],
   },

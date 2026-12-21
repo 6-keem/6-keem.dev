@@ -1,46 +1,277 @@
 'use client';
 
 // About page parts that render the admin's pending changes (edits, new and
-// deleted items). Visitors get the same markup as before, rendered on the
-// server; edit controls only show in edit mode.
-import { Fragment, useState, type ReactNode } from 'react';
+// deleted items). Visitors get the same markup, rendered on the server; edit
+// controls only show in edit mode.
+import { useRef, useState, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { Link2, Plus, X } from 'lucide-react';
+import { GlobeIcon, Link2, MailIcon, Plus } from 'lucide-react';
 import type { Locale } from '@/config/types';
 import { localizedKey, type FieldDef } from '@/lib/admin-fields';
 import type { ProjectRow } from '@/lib/project';
-import { toProject } from '@/lib/project-view';
-import { PROFILE_FIELDS, RESUME_SECTIONS } from '@/lib/resume-sections';
+import { month, presentLang, toProject } from '@/lib/project-view';
+import { PROFILE_FIELDS, RESUME_SECTIONS, SKILL_GROUPS } from '@/lib/resume-sections';
 import type { ResumeEducation, ResumeProfile, ResumeSkill, ResumeSocial, ResumeWork, ResumeWorkPoint } from '@/lib/resume';
 import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
+import AddItemSheet from '@/components/admin/AddItemSheet';
 import { useEditSession } from '@/components/admin/edit-session';
 import EditableText from '@/components/admin/EditableText';
-import { bySortOrder, ItemTools, useItems, type ListItem } from '@/components/admin/item-tools';
+import { bySortOrder, ItemTools, RemoveButton, useItems, type ListItem } from '@/components/admin/item-tools';
 import { SOCIAL_ICONS } from '@/components/about/social-icons';
-import { ProjectCard } from '@/components/about/project-card';
+import CopyLinkButton from '@/components/common/CopyLinkButton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import * as D from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 
-export const PROFILE_URL = '/api/admin/resume/profile';
+const PROFILE_URL = '/api/admin/resume/profile';
 const RESUME_URL = '/api/admin/resume';
 const PROJECTS_URL = '/api/admin/projects';
 
+const TEXT = {
+  ko: { email: '이메일', link: '링크', more: '더 보기' },
+  en: { email: 'Email', link: 'Link', more: 'More' },
+  jp: { email: 'メール', link: 'リンク', more: 'もっと見る' },
+} satisfies Record<Locale, Record<string, string>>;
+
 const str = (v: unknown) => (v == null ? '' : String(v));
 
-// Text of `key`: editable inline for a saved item, plain for a new one (it has
-// no URL to save edits to until it exists).
-function Text({ item, fields, field, multiline }: { item: ListItem; fields: FieldDef[]; field: string; multiline?: boolean }) {
-  if (item.pending) return str(item.value[field]);
-  return <EditableText url={item.url} fields={fields} row={item.row} field={field} multiline={multiline} />;
+type TextProps = {
+  item: ListItem;
+  fields: FieldDef[];
+  field: string;
+  placeholder?: string;
+  className?: string;
+  // Shown in place of the raw value (e.g. a formatted month).
+  children?: ReactNode;
+};
+
+// Text of `key`: editable in place for a saved item, plain for a new one (it
+// has no URL to save edits to until it exists).
+function Text({ item, fields, field, children, ...props }: TextProps) {
+  if (item.pending) return children ?? str(item.value[field]);
+  return (
+    <EditableText url={item.url} fields={fields} row={item.row} field={field} quiet {...props}>
+      {children}
+    </EditableText>
+  );
 }
 
-// A resume row: period on the left, content on the right (stacked on phones).
-const ROW = 'grid gap-1 sm:grid-cols-[10rem_1fr] sm:gap-x-6';
-const PERIOD = 'text-sm tabular-nums text-gray-500 sm:pt-0.5';
+// A row: period (or group) on the left, content on the right; stacked when
+// both do not fit.
+const ROW = 'flex flex-wrap items-start gap-x-4 gap-y-1 py-3 print:break-inside-avoid print:py-1';
+const LABEL = 'w-42 flex-none text-[13px] leading-6 tabular-nums text-muted-foreground';
+const CONTENT = 'min-w-0 flex-[1_1_260px]';
+// Edit mode: an item's fields with its x on the right.
+const ITEM = 'group/item flex items-start gap-6';
+const TITLE = 'text-base font-semibold';
+const BODY = 'text-sm leading-[22px] text-muted-foreground';
+const DOTS = 'flex flex-wrap gap-x-2 gap-y-0.5 text-sm leading-6 text-muted-foreground';
+const CHIP = 'inline-flex h-8 items-center rounded-full bg-secondary pl-3 pr-1 text-xs text-secondary-foreground';
+const ADD_CHIP = 'h-8 gap-1 rounded-full border-0 bg-secondary px-3 text-xs font-normal shadow-none [&_svg]:size-3';
+const PILL =
+  'inline-flex h-[38px] items-center gap-2 rounded-full border bg-background px-4 text-sm font-semibold text-foreground [&_svg]:shrink-0';
 
-const removedClass = (item: ListItem) => item.removed && 'opacity-40 line-through';
+const removedClass = (item: ListItem) => item.removed && 'line-through opacity-40';
+
+// Words separated by middle dots.
+function Dots({ items }: { items: string[] }) {
+  return (
+    <div className={DOTS}>
+      {items.map((text, i) => (
+        <span key={i} className="contents">
+          {i > 0 && <span aria-hidden>·</span>}
+          <span>{text}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+type PeriodProps = {
+  item: ListItem;
+  fields: FieldDef[];
+  start: string;
+  end: string;
+  locale: Locale;
+  format?: (value: string) => string;
+};
+
+// "start - end" of an item; no end means it is ongoing.
+function Period({ item, fields, start, end, locale, format = (v) => v }: PeriodProps) {
+  const session = useEditSession();
+  const present = presentLang[locale];
+  const from = format(str(item.value[start]));
+  const to = str(item.value[end]) ? format(str(item.value[end])) : present;
+  if (!session.chrome || item.pending) {
+    return (
+      <div className={LABEL}>
+        {from} - {to}
+      </div>
+    );
+  }
+  return (
+    <div className={LABEL}>
+      <Text item={item} fields={fields} field={start} className="inline-block align-top">
+        {from}
+      </Text>
+      <span className="inline-block py-1.5 align-top">&nbsp;-&nbsp;</span>
+      <Text item={item} fields={fields} field={end} placeholder={present} className="inline-block align-top opacity-100">
+        {to}
+      </Text>
+    </div>
+  );
+}
+
+// Edit mode: the item's link as a labelled line under its text.
+function LinkField({ item, fields, className }: { item: ListItem; fields: FieldDef[]; className?: string }) {
+  if (item.pending) return null;
+  return (
+    <div className={cn('mt-1 flex items-start gap-2 text-[13px] text-muted-foreground', className)}>
+      <span className="w-10 flex-none py-1.5">링크</span>
+      <div className="min-w-0 flex-1">
+        <Text item={item} fields={fields} field="link" placeholder="주소 추가" className="break-all">
+          <span className="block truncate text-foreground">{str(item.value.link)}</span>
+        </Text>
+      </div>
+    </div>
+  );
+}
+
+export function ProfileHeader({
+  profile,
+  socials,
+  locale,
+  children,
+}: {
+  profile: ResumeProfile;
+  socials: ResumeSocial[];
+  locale: Locale;
+  // Edit-mode buttons that end the link row.
+  children?: ReactNode;
+}) {
+  const session = useEditSession();
+  const value = session.read(PROFILE_URL, profile);
+  const text = (name: string) => str(value[localizedKey(name, locale)]);
+  const field = (name: string, className?: string) => (
+    <EditableText url={PROFILE_URL} fields={PROFILE_FIELDS} row={profile} field={localizedKey(name, locale)} quiet className={className} />
+  );
+
+  return (
+    <>
+      <Avatar className="size-28">
+        <AvatarImage alt={text('name')} src={str(value.avatar_url) || '/placeholder.svg'} />
+        <AvatarFallback>{text('initials')}</AvatarFallback>
+      </Avatar>
+      <div className="mt-5 flex items-center gap-3">
+        <h1 className="min-w-0 text-4xl/[44px] font-bold">{field('about', 'py-0.5')}</h1>
+        <ItemTools url={PROFILE_URL} row={profile} fields={PROFILE_FIELDS} title="기본 정보" locale={locale} removable={false} />
+      </div>
+      {session.chrome ? (
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground">
+          <div className="w-30">{field('name')}</div>
+          <div className="flex min-w-0 flex-[1_1_200px] items-center gap-2.5">
+            <GlobeIcon className="size-4 flex-none" />
+            <div className="min-w-0 flex-1">{field('location')}</div>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-2.5 flex flex-wrap items-center gap-x-2.5 text-sm/6 text-muted-foreground">
+          <span>{text('name')}</span>
+          <span aria-hidden>·</span>
+          {value.location_link ? (
+            <a className="hover:underline" href={str(value.location_link)} target="_blank" rel="noreferrer">
+              {text('location')}
+            </a>
+          ) : (
+            <span>{text('location')}</span>
+          )}
+        </p>
+      )}
+      <div className={cn('flex flex-wrap items-center gap-2 print:hidden', session.chrome ? 'mt-2' : 'mt-4')}>
+        <SocialLinks rows={socials} locale={locale} />
+        <EmailLink profile={profile} locale={locale} />
+        {children}
+      </div>
+      {str(value.email) && (
+        <a className="hidden text-[12px] text-muted-foreground underline print:block" href={`mailto:${value.email}`}>
+          {str(value.email)}
+        </a>
+      )}
+    </>
+  );
+}
+
+function SocialLinks({ rows, locale }: { rows: ResumeSocial[]; locale: Locale }) {
+  const session = useEditSession();
+  const { fields } = RESUME_SECTIONS.social;
+  const items = useItems(`${RESUME_URL}/social`, rows, bySortOrder);
+  return items.map((item) => {
+    const Icon = SOCIAL_ICONS[str(item.value.icon) as keyof typeof SOCIAL_ICONS] ?? Link2;
+    const name = str(item.value.name);
+    if (session.chrome) {
+      return (
+        <span key={item.url} className={cn(PILL, 'pr-2', removedClass(item))}>
+          <Icon className="size-4" />
+          <ItemTools url={item.url} row={item.row} fields={fields} title={name} label={name} locale={locale} />
+        </span>
+      );
+    }
+    return (
+      <a key={item.url} className={cn(PILL, 'hover:bg-accent')} href={str(item.value.url)} target="_blank" rel="noreferrer">
+        <Icon className="size-4" />
+        {name}
+      </a>
+    );
+  });
+}
+
+// Email pill: opens the address in a dialog. In edit mode the x clears it; the
+// address itself is edited in the basic info sheet.
+function EmailLink({ profile, locale }: { profile: ResumeProfile; locale: Locale }) {
+  const session = useEditSession();
+  const email = str(session.read(PROFILE_URL, profile).email);
+  const label = TEXT[locale].email;
+  const content = (
+    <>
+      <MailIcon className="size-4" />
+      {label}
+    </>
+  );
+  if (session.chrome && (email || profile.email)) {
+    return (
+      <span className={cn(PILL, 'gap-1 pr-2', !email && 'line-through opacity-40')}>
+        <span className="inline-flex items-center gap-2">{content}</span>
+        <RemoveButton
+          label={label}
+          removed={!email}
+          onClick={() => session.setField(PROFILE_URL, PROFILE_FIELDS, profile, 'email', email ? '' : str(profile.email))}
+        />
+      </span>
+    );
+  }
+  if (!email) return null;
+  return (
+    <D.Dialog>
+      <D.DialogTrigger className={cn(PILL, 'hover:bg-accent')}>{content}</D.DialogTrigger>
+      <D.DialogContent className="max-w-[300px]">
+        <D.DialogHeader>
+          <D.DialogTitle className="p-0">Email Address</D.DialogTitle>
+          <D.DialogDescription></D.DialogDescription>
+        </D.DialogHeader>
+        <div className="flex items-center space-x-2">
+          <div className="grid flex-1 gap-2">
+            <label htmlFor="link" className="sr-only">
+              Link
+            </label>
+            <Input id="link" defaultValue={email} readOnly />
+          </div>
+          <CopyLinkButton variant="default" url={email} className="p-3" />
+        </div>
+      </D.DialogContent>
+    </D.Dialog>
+  );
+}
 
 export function ProfileSummary({ profile, locale }: { profile: ResumeProfile; locale: Locale }) {
   const session = useEditSession();
@@ -48,7 +279,7 @@ export function ProfileSummary({ profile, locale }: { profile: ResumeProfile; lo
   const markdown = (
     <ReactMarkdown
       components={{
-        strong: ({ node, ...props }) => <strong className="text-zinc-700 dark:text-zinc-200" {...props} />,
+        strong: ({ node, ...props }) => <strong className="font-semibold text-foreground" {...props} />,
       }}
     >
       {str(session.read(PROFILE_URL, profile)[field])}
@@ -63,42 +294,15 @@ export function ProfileSummary({ profile, locale }: { profile: ResumeProfile; lo
         row={profile}
         field={field}
         rich
+        quiet
         // Bold typed while editing (<b>) looks like the saved bold.
-        className="[&_b]:text-zinc-700 dark:[&_b]:text-zinc-200"
+        className="[&_b]:font-semibold [&_b]:text-foreground"
       >
         {markdown}
       </EditableText>
     );
   }
   return markdown;
-}
-
-export function ProfileAvatar({ profile, locale }: { profile: ResumeProfile; locale: Locale }) {
-  const value = useEditSession().read(PROFILE_URL, profile);
-  return (
-    <Avatar className="size-28">
-      <AvatarImage alt={str(value[localizedKey('name', locale)])} src={str(value.avatar_url) || '/placeholder.svg'} />
-      <AvatarFallback>{str(value[localizedKey('initials', locale)])}</AvatarFallback>
-    </Avatar>
-  );
-}
-
-export function SocialLinks({ rows, locale }: { rows: ResumeSocial[]; locale: Locale }) {
-  const { fields } = RESUME_SECTIONS.social;
-  const items = useItems(`${RESUME_URL}/social`, rows, bySortOrder);
-  return items.map((item) => {
-    const Icon = SOCIAL_ICONS[str(item.value.icon) as keyof typeof SOCIAL_ICONS] ?? Link2;
-    return (
-      <Fragment key={item.url}>
-        <Button className={cn('size-8 shadow-none bg-transparent', removedClass(item))} variant="outline" size="icon" asChild>
-          <a href={str(item.value.url)} target="_blank" rel="noreferrer">
-            <Icon className="size-4" />
-          </a>
-        </Button>
-        <ItemTools url={item.url} row={item.row} fields={fields} title={str(item.value.name) || '소셜 링크'} locale={locale} />
-      </Fragment>
-    );
-  });
 }
 
 type WorkListProps = {
@@ -122,129 +326,125 @@ export function WorkList({ works, points, projects, bodies, pointFields, locale 
     const text = str(item.value[localizedKey('text', locale)]);
     if (session.chrome) {
       return (
-        <li key={item.url} className={cn('ml-5 text-muted-foreground', removedClass(item))}>
-          <Text item={item} fields={pointFields} field={localizedKey('text', locale)} />{' '}
-          <ItemTools url={item.url} row={item.row} fields={pointFields} title="세부 항목" locale={locale} />
+        <li key={item.url} className={cn(ITEM, removedClass(item))}>
+          <div className="min-w-0 flex-1">
+            <Text item={item} fields={pointFields} field={localizedKey('text', locale)} />
+          </div>
+          <ItemTools url={item.url} row={item.row} fields={pointFields} title="세부 항목" locale={locale} className="mt-1.5" />
         </li>
       );
     }
     const project = item.value.project_slug ? projectValues.find((p) => p.slug === item.value.project_slug) : undefined;
-    if (!project || !bodies[project.id]) {
-      return (
-        <li key={item.url} className="ml-5 text-muted-foreground">
-          {text}
-        </li>
-      );
-    }
-    const view = toProject(project, locale);
+    if (!project || !bodies[project.id]) return <li key={item.url}>{text}</li>;
     return (
-      <D.Dialog key={item.url}>
-        <li className="ml-5 text-muted-foreground">
-          <D.DialogTrigger className="underline underline-offset-4 hover:text-pink-600">{text}</D.DialogTrigger>
-        </li>
-        <D.DialogContent className="gap-0 px-0 pb-3">
-          <D.DialogTitle className="text-center text-xl">{text}</D.DialogTitle>
-          <div className="mt-1 text-center text-sm text-gray-500">
-            {view.startMonthString} - {view.endMonthString}
-          </div>
-          <div className="mt-2 max-h-[60vh] overflow-y-scroll sm:max-h-[70vh]">{bodies[project.id]}</div>
-          <D.DialogDescription className="sr-only"></D.DialogDescription>
-        </D.DialogContent>
-      </D.Dialog>
+      <li key={item.url}>
+        <ProjectDialog project={project} title={text} body={bodies[project.id]} locale={locale}>
+          <D.DialogTrigger className="text-left underline underline-offset-4 hover:text-foreground">{text}</D.DialogTrigger>
+        </ProjectDialog>
+      </li>
     );
   };
 
-  return (
-    <div className="space-y-8">
-      {workItems.map((work) => {
-        const workPoints = work.pending ? [] : pointItems.filter((p) => str(p.value.work_id) === str(work.value.id));
-        const endDate = str(work.value.end_date);
-        return (
-          <div key={work.url} className={cn(ROW, removedClass(work))}>
-            <div className={PERIOD}>
-              <Text item={work} fields={fields} field="start_date" />
-              {' - '}
-              {session.chrome ? <Text item={work} fields={fields} field="end_date" /> : endDate || 'Present'}
-            </div>
-            <div className="min-w-0">
-              <h3 className="inline-flex items-center gap-x-1 text-lg font-semibold leading-none">
-                <a className="hover:underline" href={str(work.value.link)} target="_blank" rel="noreferrer">
-                  <Text item={work} fields={fields} field={localizedKey('company', locale)} />
-                </a>
-                <ItemTools url={work.url} row={work.row} fields={fields} title="경력" locale={locale} />
+  return workItems.map((work) => {
+    const workPoints = work.pending ? [] : pointItems.filter((p) => str(p.value.work_id) === str(work.value.id));
+    const company = <Text item={work} fields={fields} field={localizedKey('company', locale)} />;
+    return (
+      <div key={work.url} className={cn(ROW, removedClass(work))}>
+        <Period item={work} fields={fields} start="start_date" end="end_date" locale={locale} />
+        <div className={CONTENT}>
+          <div className={ITEM}>
+            <div className="min-w-0 flex-1">
+              <h3 className={TITLE}>
+                {work.value.link && !session.chrome ? (
+                  <a className="hover:underline" href={str(work.value.link)} target="_blank" rel="noreferrer">
+                    {company}
+                  </a>
+                ) : (
+                  company
+                )}
               </h3>
-              <div className="mt-3 text-pretty text-sm text-muted-foreground">
+              <div className={BODY}>
                 <Text item={work} fields={fields} field={localizedKey('description', locale)} />
               </div>
-              <h4 className="mt-5 border-t pt-4 font-semibold leading-none print:text-[12px]">
+              <h4 className={cn('text-sm/[22px] font-semibold', session.chrome ? 'mt-2' : 'mt-3')}>
                 <Text item={work} fields={fields} field={localizedKey('title', locale)} />
               </h4>
-              {workPoints.length > 0 && <ul className="mt-4 list-disc space-y-2 text-sm">{workPoints.map(point)}</ul>}
             </div>
+            <ItemTools url={work.url} row={work.row} fields={fields} title="경력" locale={locale} className="mt-2" />
           </div>
-        );
-      })}
-    </div>
-  );
+          {workPoints.length > 0 && <ul className={cn(BODY, !session.chrome && 'mt-0.5 space-y-0.5')}>{workPoints.map(point)}</ul>}
+          {session.chrome && <LinkField item={work} fields={fields} className="mr-11" />}
+        </div>
+      </div>
+    );
+  });
 }
 
 export function EducationList({ rows, locale }: { rows: ResumeEducation[]; locale: Locale }) {
-  const session = useEditSession();
   const { fields } = RESUME_SECTIONS.education;
   const items = useItems(`${RESUME_URL}/education`, rows, bySortOrder);
-  return (
-    <div className="space-y-6">
-      {items.map((item) => (
-        <div key={item.url} className={cn(ROW, removedClass(item))}>
-          <div className={PERIOD}>
-            <Text item={item} fields={fields} field="start_date" />
-            {' - '}
-            {session.chrome ? <Text item={item} fields={fields} field="end_date" /> : str(item.value.end_date)}
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-lg font-semibold leading-none">
-              <Text item={item} fields={fields} field={localizedKey('school', locale)} />
-              <ItemTools url={item.url} row={item.row} fields={fields} title="학력" locale={locale} className="ml-2" />
-            </h3>
-            <div className="mt-2 text-pretty text-base text-muted-foreground print:text-[12px]">
-              <Text item={item} fields={fields} field={localizedKey('degree', locale)} />
-            </div>
+  return items.map((item) => (
+    <div key={item.url} className={cn(ROW, removedClass(item))}>
+      <Period item={item} fields={fields} start="start_date" end="end_date" locale={locale} />
+      <div className={cn(CONTENT, ITEM)}>
+        <div className="min-w-0 flex-1">
+          <h3 className={TITLE}>
+            <Text item={item} fields={fields} field={localizedKey('school', locale)} />
+          </h3>
+          <div className={BODY}>
+            <Text item={item} fields={fields} field={localizedKey('degree', locale)} />
           </div>
         </div>
-      ))}
+        <ItemTools url={item.url} row={item.row} fields={fields} title="학력" locale={locale} className="mt-2" />
+      </div>
     </div>
-  );
+  ));
 }
 
 const bySkillLine = (a: Record<string, unknown>, b: Record<string, unknown>) =>
   Number(a.line ?? 0) - Number(b.line ?? 0) || bySortOrder(a, b);
 
-export function SkillBadges({ rows, locale }: { rows: ResumeSkill[]; locale: Locale }) {
+export function SkillList({ rows, locale }: { rows: ResumeSkill[]; locale: Locale }) {
+  const session = useEditSession();
   const { fields } = RESUME_SECTIONS.skill;
-  const items = useItems(`${RESUME_URL}/skill`, rows, bySkillLine);
+  const endpoint = `${RESUME_URL}/skill`;
+  const items = useItems(endpoint, rows, bySkillLine);
 
-  // Each line is one row of badges.
-  const lines: ListItem[][] = [];
-  for (const item of items) {
-    const last = lines.at(-1);
-    if (last && Number(last[0].value.line ?? 0) === Number(item.value.line ?? 0)) last.push(item);
-    else lines.push([item]);
-  }
+  // Each line is one group.
+  const lines = [...new Set(items.map((item) => Number(item.value.line ?? 0)))];
 
-  return (
-    <div className="flex flex-col gap-1 mx-auto">
-      {lines.map((line) => (
-        <div key={String(line[0].value.line)} className="flex m-auto gap-1 flex-wrap">
-          {line.map((item) => (
-            <Fragment key={item.url}>
-              <img className={item.removed ? 'opacity-40' : undefined} alt={str(item.value.name)} src={str(item.value.badge_url)} />
-              <ItemTools url={item.url} row={item.row} fields={fields} title={str(item.value.name) || '기술 스택'} locale={locale} />
-            </Fragment>
-          ))}
+  return lines.map((line) => {
+    const group = items.filter((item) => Number(item.value.line ?? 0) === line);
+    return (
+      <div key={line} className={ROW}>
+        <div className={LABEL}>{SKILL_GROUPS[line]}</div>
+        <div className={CONTENT}>
+          {session.chrome ? (
+            <div className="flex flex-wrap gap-1.5">
+              {group.map((item) => {
+                const name = str(item.value.name);
+                return (
+                  <span key={item.url} className={cn(CHIP, removedClass(item))}>
+                    <ItemTools url={item.url} row={item.row} fields={fields} title={name} label={name} locale={locale} />
+                  </span>
+                );
+              })}
+              <AddItemSheet
+                endpoint={endpoint}
+                fields={fields}
+                title="기술 스택 추가"
+                label="태그"
+                initial={{ line, sort_order: Number(group.at(-1)?.value.sort_order ?? 0) + 1 }}
+                className={ADD_CHIP}
+              />
+            </div>
+          ) : (
+            <Dots items={group.map((item) => str(item.value.name))} />
+          )}
         </div>
-      ))}
-    </div>
-  );
+      </div>
+    );
+  });
 }
 
 // Newest first (start_month desc), then id, like the server query.
@@ -255,13 +455,11 @@ const byStartMonth = (a: Record<string, unknown>, b: Record<string, unknown>) =>
   return Number(a.id ?? Infinity) - Number(b.id ?? Infinity);
 };
 
-type ProjectGridProps = {
-  rows: ProjectRow[];
-  // Server-rendered project bodies (MDX) by project id.
-  bodies: Record<number, ReactNode>;
-  fields: FieldDef[];
-  locale: Locale;
-};
+const splitTags = (tags: string) =>
+  tags
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
 
 // Tags of a project as chips: a quiet x removes one, "+ tag" adds one. The tags
 // are one comma-separated field, so this only stages an edit of that field.
@@ -269,37 +467,26 @@ function TagChips({ item, fields, locale }: { item: ListItem; fields: FieldDef[]
   const session = useEditSession();
   const [adding, setAdding] = useState(false);
   const key = localizedKey('tags', locale);
-  const tags = str(item.value[key]).split(',').map((t) => t.trim()).filter(Boolean);
-  const write = (next: string[]) => {
-    const value = next.join(', ');
-    session.setField(item.url, fields, item.row, key, value);
-  };
+  const tags = splitTags(str(item.value[key]));
+  const write = (next: string[]) => session.setField(item.url, fields, item.row, key, next.join(', '));
   const add = (text: string) => {
     const tag = text.replace(/,/g, ' ').trim();
     setAdding(false);
     if (tag && !tags.includes(tag)) write([...tags, tag]);
   };
-  const chip = 'rounded-full px-2 py-0.5';
   return (
-    <>
+    <div className="flex flex-wrap gap-1.5">
       {tags.map((tag) => (
-        <Badge key={tag} variant="secondary" className={cn(chip, 'gap-0.5 pr-1')}>
+        <span key={tag} className={cn(CHIP, 'gap-1')}>
           {tag}
-          <button
-            type="button"
-            aria-label={`${tag} 삭제`}
-            className="rounded-full text-muted-foreground hover:text-destructive"
-            onClick={() => write(tags.filter((t) => t !== tag))}
-          >
-            <X className="size-3" />
-          </button>
-        </Badge>
+          <RemoveButton label={tag} onClick={() => write(tags.filter((t) => t !== tag))} />
+        </span>
       ))}
       {adding ? (
         <input
           autoFocus
           aria-label="태그 추가"
-          className="h-5 w-24 rounded-full border bg-transparent px-2 text-xs outline-none focus:border-foreground"
+          className="h-8 w-28 rounded-full border bg-transparent px-3 text-xs outline-none focus:border-foreground pointer-coarse:text-base"
           onBlur={(e) => add(e.currentTarget.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') add(e.currentTarget.value);
@@ -307,60 +494,140 @@ function TagChips({ item, fields, locale }: { item: ListItem; fields: FieldDef[]
           }}
         />
       ) : (
-        <button type="button" onClick={() => setAdding(true)}>
-          <Badge variant="outline" className={cn(chip, 'gap-0.5 border-dashed text-muted-foreground hover:text-foreground')}>
-            <Plus className="size-3" /> tag
-          </Badge>
-        </button>
+        <Button variant="outline" className={ADD_CHIP} aria-label="태그 추가" onClick={() => setAdding(true)}>
+          <Plus /> 태그
+        </Button>
       )}
-    </>
+    </div>
   );
 }
 
-export function ProjectGrid({ rows, bodies, fields, locale }: ProjectGridProps) {
+type ProjectDialogProps = {
+  project: ProjectRow;
+  title: ReactNode;
+  body: ReactNode;
+  locale: Locale;
+  // Contains the DialogTrigger.
+  children: ReactNode;
+};
+
+function ProjectDialog({ project, title, body, locale, children }: ProjectDialogProps) {
+  const view = toProject(project, locale);
+  return (
+    <D.Dialog>
+      {children}
+      <D.DialogContent className="gap-0 px-0 pb-3">
+        <D.DialogTitle className="text-center text-xl">{title}</D.DialogTitle>
+        <div className="mt-1 text-center text-sm text-gray-500">
+          {view.startMonthString} - {view.endMonthString}
+        </div>
+        <div className="mt-2 max-h-[60vh] overflow-y-scroll sm:max-h-[70vh]">{body}</div>
+        <D.DialogDescription className="sr-only"></D.DialogDescription>
+      </D.DialogContent>
+    </D.Dialog>
+  );
+}
+
+// Projects shown before "More".
+const PROJECT_LIMIT = 4;
+
+type ProjectListProps = {
+  rows: ProjectRow[];
+  // Server-rendered project bodies (MDX) by project id.
+  bodies: Record<number, ReactNode>;
+  fields: FieldDef[];
+  locale: Locale;
+};
+
+export function ProjectList({ rows, bodies, fields, locale }: ProjectListProps) {
   const session = useEditSession();
   const items = useItems(PROJECTS_URL, rows, byStartMonth);
+  const [all, setAll] = useState(false);
+  const list = useRef<HTMLDivElement>(null);
+  const text = TEXT[locale];
+
+  const showAll = () => {
+    setAll(true);
+    // The button goes away: move the focus to the first project it revealed.
+    requestAnimationFrame(() =>
+      list.current?.children[PROJECT_LIMIT]?.querySelector<HTMLElement>('button, a')?.focus({ preventScroll: true })
+    );
+  };
+
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 print:grid-cols-3 print:gap-2">
-      {items.map((item) => {
-        const project = toProject(item.value as ProjectRow, locale);
-        if (session.chrome) {
+    <>
+      <div ref={list}>
+        {items.map((item, i) => {
+          const row = item.value as ProjectRow;
+          const project = toProject(row, locale);
+          const period = (
+            <Period item={item} fields={fields} start="start_month" end="end_month" locale={locale} format={(v) => month(v, locale)} />
+          );
+          if (session.chrome) {
+            return (
+              <div key={item.url} className={cn(ROW, removedClass(item))}>
+                {period}
+                <div className={cn(CONTENT, ITEM)}>
+                  <div className="min-w-0 flex-1">
+                    <h3 className={TITLE}>
+                      <Text item={item} fields={fields} field={localizedKey('title', locale)} />
+                    </h3>
+                    <div className={BODY}>
+                      <Text item={item} fields={fields} field={localizedKey('description', locale)} />
+                    </div>
+                    <div className="mt-2">
+                      {item.pending ? <Dots items={splitTags(project.tags)} /> : <TagChips item={item} fields={fields} locale={locale} />}
+                    </div>
+                    <LinkField item={item} fields={fields} />
+                  </div>
+                  <ItemTools url={item.url} row={item.row} fields={fields} title="프로젝트" locale={locale} className="mt-2" />
+                </div>
+              </div>
+            );
+          }
+          // A new project's body is rendered on the server once it is saved.
+          const body = item.pending ? null : bodies[item.row.id as number];
           return (
-            <div key={item.url} className={cn('relative', removedClass(item))}>
-              <ProjectCard
-                project={project}
-                title={<Text item={item} fields={fields} field={localizedKey('title', locale)} />}
-                desc={<Text item={item} fields={fields} field={localizedKey('description', locale)} />}
-                tagChips={item.pending ? undefined : <TagChips item={item} fields={fields} locale={locale} />}
-              />
-              <ItemTools url={item.url} row={item.row} fields={fields} title="프로젝트" locale={locale} className="absolute right-2 top-2" />
+            // Print shows every project.
+            <div key={item.url} className={cn(ROW, 'group relative', !all && i >= PROJECT_LIMIT && 'hidden print:flex')}>
+              {period}
+              <div className={CONTENT}>
+                <h3 className={TITLE}>
+                  {body ? (
+                    <ProjectDialog project={row} title={project.title} body={body} locale={locale}>
+                      {/* The trigger covers the whole row. */}
+                      <D.DialogTrigger className="text-left underline-offset-4 outline-none after:absolute after:-inset-x-2 after:inset-y-0 after:rounded-sm group-hover:underline focus-visible:after:ring-1 focus-visible:after:ring-ring">
+                        {project.title}
+                      </D.DialogTrigger>
+                    </ProjectDialog>
+                  ) : (
+                    project.title
+                  )}
+                  {project.link && (
+                    <a
+                      className="relative z-10 ml-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:underline print:hidden"
+                      href={project.link}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {text.link} ↗
+                    </a>
+                  )}
+                </h3>
+                <div className={BODY}>{project.desc}</div>
+                <div className="mt-2 print:mt-0">
+                  <Dots items={splitTags(project.tags)} />
+                </div>
+              </div>
             </div>
           );
-        }
-        // A new project's body is rendered on the server once it is saved.
-        const body = item.pending ? null : bodies[item.row.id as number];
-        if (!body) return <ProjectCard key={item.url} project={project} />;
-        return (
-          <D.Dialog key={item.url}>
-            <D.DialogTrigger>
-              <ProjectCard project={project} />
-            </D.DialogTrigger>
-            <D.DialogContent className="gap-0 px-0 pb-3">
-              <D.DialogTitle className="text-center text-xl">
-                <div className="relative m-auto w-fit">
-                  {project.title}
-                  {project.link && <div className="absolute -right-3 top-3 size-1 rounded-full bg-green-500" />}
-                </div>
-              </D.DialogTitle>
-              <div className="mt-1 text-center text-sm text-gray-500">
-                {project.startMonthString} - {project.endMonthString}
-              </div>
-              <div className="mt-2 max-h-[60vh] overflow-y-scroll sm:max-h-[70vh]">{body}</div>
-              <D.DialogDescription className="sr-only"></D.DialogDescription>
-            </D.DialogContent>
-          </D.Dialog>
-        );
-      })}
-    </div>
+        })}
+      </div>
+      {!session.chrome && !all && items.length > PROJECT_LIMIT && (
+        <Button variant="secondary" className="mt-2 h-8 rounded-full px-3 shadow-none print:hidden" onClick={showAll}>
+          {text.more} ({items.length - PROJECT_LIMIT})
+        </Button>
+      )}
+    </>
   );
 }
