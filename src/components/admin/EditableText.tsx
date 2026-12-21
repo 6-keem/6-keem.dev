@@ -16,6 +16,12 @@ const INPUT_CLASS = 'text-base font-normal text-foreground focus-visible:ring-fo
 const TEXTAREA_CLASS =
   'min-h-0 resize-none overflow-hidden rounded-sm border-0 bg-transparent p-0 shadow-none font-[inherit] text-[length:inherit] leading-[inherit] text-inherit md:text-[length:inherit] outline-solid outline-1 outline-offset-2 outline-foreground focus-visible:outline-solid focus-visible:ring-0';
 
+// Quiet fields look like plain text until hovered or selected. The box is the
+// same while editing, so opening one moves nothing.
+const QUIET_CLASS = '-mx-2 block min-h-8 rounded-sm px-2 py-1.5';
+// iOS zooms into focused text smaller than 16px.
+const QUIET_TEXTAREA_CLASS = 'outline-offset-0 text-start pointer-coarse:text-[length:max(16px,1em)]';
+
 type Props = {
   // Item URL the row is saved to (PATCH).
   url: string;
@@ -28,6 +34,10 @@ type Props = {
   // Edit the rendered children in place (bold and paragraphs) instead of the
   // markdown source, so clicking does not change what is shown.
   rich?: boolean;
+  // Plain-looking text (no outline until hover or select) edited in place.
+  quiet?: boolean;
+  // Shown when the value is empty (default: the field's label).
+  placeholder?: string;
   // Applied to the outlined text and, for multiline, to the textarea too.
   className?: string;
   // Shown in edit mode in place of the raw value (e.g. rendered markdown).
@@ -37,7 +47,7 @@ type Props = {
 // Text of one field. In edit mode it is outlined and turns into an input on
 // click; the edit is staged in the edit session, not saved. Visitors (and the
 // preview) get the plain text only.
-export default function EditableText({ url, fields, row, field, multiline, rich, className, children }: Props) {
+export default function EditableText({ url, fields, row, field, multiline, rich, quiet, placeholder, className, children }: Props) {
   const session = useEditSession();
   const [open, setOpen] = useState(false);
   // Set once the input is done, so a blur fired while it unmounts is ignored.
@@ -95,12 +105,19 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
     } else if (e.key === 'Enter' && (!multiline || e.metaKey || e.ctrlKey)) commit(e.currentTarget.value, e.currentTarget.validity.badInput);
   };
 
-  const spanClass = cn(
-    'cursor-text rounded-sm outline outline-1 outline-offset-2 transition-colors hover:bg-primary/5',
-    changed ? 'outline-amber-500' : 'outline-primary/30 hover:outline-primary',
-    !value && 'inline-block min-w-16 italic text-muted-foreground',
-    className
-  );
+  const spanClass = quiet
+    ? cn(
+        QUIET_CLASS,
+        'cursor-text outline-foreground transition-colors hover:bg-secondary focus-visible:outline-1',
+        !value && 'opacity-55',
+        className
+      )
+    : cn(
+        'cursor-text rounded-sm outline outline-1 outline-offset-2 transition-colors hover:bg-primary/5',
+        changed ? 'outline-amber-500' : 'outline-primary/30 hover:outline-primary',
+        !value && 'inline-block min-w-16 italic text-muted-foreground',
+        className
+      );
 
   if (open && date) {
     return (
@@ -169,15 +186,16 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
       onBlur: (e: { currentTarget: HTMLInputElement | HTMLTextAreaElement }) => commit(e.currentTarget.value, e.currentTarget.validity.badInput),
       className: INPUT_CLASS,
     };
-    if (!multiline) return <Input {...props} />;
+    if (!multiline && !quiet) return <Input {...props} />;
     return (
       <Textarea
         {...props}
         ref={fitHeight}
         rows={1}
-        style={{ width }}
+        // A short value (e.g. "현재") still leaves room to type.
+        style={{ width: quiet && width ? Math.max(width, 96) : width }}
         onInput={(e) => fitHeight(e.currentTarget)}
-        className={cn(TEXTAREA_CLASS, className)}
+        className={cn(TEXTAREA_CLASS, quiet && [QUIET_CLASS, QUIET_TEXTAREA_CLASS], className)}
       />
     );
   }
@@ -194,7 +212,7 @@ export default function EditableText({ url, fields, row, field, multiline, rich,
       onKeyDown={(e) => e.key === 'Enter' && start(e.currentTarget)}
       className={spanClass}
     >
-      {value ? (children ?? value) : def?.label}
+      {value ? (children ?? value) : (placeholder ?? def?.label)}
     </span>
   );
 }

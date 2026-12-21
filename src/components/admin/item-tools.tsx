@@ -61,6 +61,22 @@ const localeFields = (fields: FieldDef[], locale: Locale): FieldDef[] =>
 // Item buttons: a muted icon with no border or fill until hovered.
 const iconButton = 'size-6 rounded-full text-muted-foreground';
 
+// Quiet x that removes something; an undo arrow once it is staged as removed.
+export function RemoveButton({ label, removed, onClick }: { label: string; removed?: boolean; onClick: () => void }) {
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      // 20px to look at, 28px to hit.
+      className={cn(iconButton, 'relative size-5 shrink-0 [&_svg]:size-3 after:absolute after:-inset-1 print:hidden')}
+      aria-label={removed ? `${label} 삭제 취소` : `${label} 삭제`}
+      onClick={onClick}
+    >
+      {removed ? <Undo2 className="size-3" /> : <X className="size-3" />}
+    </Button>
+  );
+}
+
 type ToolsProps = {
   url: string;
   row: Row;
@@ -68,43 +84,48 @@ type ToolsProps = {
   title: string;
   locale: Locale;
   removable?: boolean;
+  // Chips and pills: this text opens the sheet instead of a pencil.
+  label?: string;
   className?: string;
 };
 
 // Edit-mode buttons of one item: a sheet with every field (for this locale)
 // for what is not edited inline, and a delete toggle. Both only stage changes.
-export function ItemTools({ url, row, fields, title, locale, removable = true, className }: ToolsProps) {
+// In a list row the pencil shows when the row (`group/item`) is hovered or
+// focused.
+export function ItemTools({ url, row, fields, title, locale, removable = true, label, className }: ToolsProps) {
   const session = useEditSession();
   const [open, setOpen] = useState(false);
   if (!session.chrome) return null;
 
-  const pending = url.startsWith('new:');
   const removed = session.isRemoved(url);
-  // Keep clicks from following a surrounding link or opening a dialog.
-  const guard = (fn: () => void) => (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    fn();
-  };
+  const editable = !url.startsWith('new:') && !removed;
 
   return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1 align-middle no-underline print:hidden', className)}>
-      {!pending && !removed && (
-        <Button size="icon" variant="ghost" className={iconButton} aria-label={`${title} 수정`} onClick={guard(() => setOpen(true))}>
-          <Pencil className="size-3" />
-        </Button>
-      )}
-      {removable && (
+    <span className={cn('relative inline-flex shrink-0 items-center gap-1 print:hidden', className)}>
+      {label !== undefined &&
+        (editable ? (
+          <button type="button" aria-label={`${title} 수정`} className="hover:underline" onClick={() => setOpen(true)}>
+            {label}
+          </button>
+        ) : (
+          label
+        ))}
+      {label === undefined && editable && (
         <Button
           size="icon"
           variant="ghost"
-          className={cn(iconButton, !removed && 'hover:bg-transparent hover:text-destructive')}
-          aria-label={removed ? '삭제 취소' : `${title} 삭제`}
-          onClick={guard(() => session.setRemoved(url, !removed))}
+          className={cn(
+            iconButton,
+            removable && 'absolute right-full opacity-0 focus-visible:opacity-100 group-focus-within/item:opacity-100 group-hover/item:opacity-100'
+          )}
+          aria-label={`${title} 수정`}
+          onClick={() => setOpen(true)}
         >
-          {removed ? <Undo2 className="size-3" /> : <X className="size-3.5" />}
+          <Pencil className="size-3" />
         </Button>
       )}
+      {removable && <RemoveButton label={title} removed={removed} onClick={() => session.setRemoved(url, !removed)} />}
       {open && (
         <ItemSheet
           open
@@ -124,7 +145,7 @@ export function ItemTools({ url, row, fields, title, locale, removable = true, c
 }
 
 // Pill buttons of a list's add/trash row.
-const sectionButton = 'h-10 rounded-full px-[18px] text-sm font-semibold shadow-none';
+const sectionButton = 'h-8 rounded-full px-3 text-sm shadow-none';
 
 type SectionToolsProps = {
   title: string;
@@ -134,12 +155,13 @@ type SectionToolsProps = {
   labelKey: string;
   trash: ({ id: number } & Row)[];
   initial?: Row;
+  className?: string;
 };
 
 // Edit-mode buttons of a list: add an item (staged) and the trash, where
 // deleted items are restored right away. The trash button shows only when the
 // trash has items.
-export function SectionTools({ title, endpoint, fields, labelKey, trash, initial }: SectionToolsProps) {
+export function SectionTools({ title, endpoint, fields, labelKey, trash, initial, className }: SectionToolsProps) {
   const session = useEditSession();
   const router = useRouter();
   const [trashOpen, setTrashOpen] = useState(false);
@@ -156,13 +178,13 @@ export function SectionTools({ title, endpoint, fields, labelKey, trash, initial
   };
 
   return (
-    <div className="mt-2 flex flex-wrap gap-2 print:hidden">
+    <div className={cn('mt-2 flex flex-wrap gap-2 print:hidden', className)}>
       <AddItemSheet
         endpoint={endpoint}
         fields={fields}
         title={`${title} 추가`}
         initial={initial}
-        className={cn(sectionButton, 'border-dashed border-muted-foreground/60 bg-transparent font-medium')}
+        className={cn(sectionButton, 'border-dashed border-muted-foreground/60 bg-transparent')}
       />
       {trash.length > 0 && (
         <Button size="sm" variant="outline" className={sectionButton} onClick={() => setTrashOpen(true)}>

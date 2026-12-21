@@ -4,31 +4,15 @@ import type { ReactNode } from 'react';
 import { getProjectRows, getProjectTrash, PROJECT_FIELDS } from '@/lib/project';
 import { toProject } from '@/lib/project-view';
 import { DATAS, type Locale } from '@/config/types';
-import CopyLinkButton from '@/components/common/CopyLinkButton';
-import { GlobeIcon, MailIcon } from 'lucide-react';
-import * as D from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Section } from '@/components/ui/section';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ProjectBody } from '@/components/project-detail/project-body';
 import { checkPermission } from '@/lib/auth';
 import { getResume, getResumeTrash, loc } from '@/lib/resume';
-import { PROFILE_FIELDS, RESUME_SECTIONS, type ResumeSection } from '@/lib/resume-sections';
-import { localizedKey, type FieldDef } from '@/lib/admin-fields';
+import { RESUME_SECTIONS, type ResumeSection } from '@/lib/resume-sections';
+import type { FieldDef } from '@/lib/admin-fields';
 import { EditSessionProvider } from '@/components/admin/edit-session';
-import EditableText from '@/components/admin/EditableText';
-import { ItemTools, SectionTools } from '@/components/admin/item-tools';
-import {
-  EducationList,
-  ProfileAvatar,
-  PROFILE_URL,
-  ProfileSummary,
-  ProjectGrid,
-  SkillBadges,
-  SocialLinks,
-  WorkList,
-} from '@/components/about/resume-items';
+import { SectionTools } from '@/components/admin/item-tools';
+import { EducationList, ProfileHeader, ProfileSummary, ProjectList, SkillList, WorkList } from '@/components/about/resume-items';
 
 type Props = Promise<{ locale: Locale }>;
 
@@ -44,6 +28,15 @@ export async function generateMetadata({ params }: { params: Props }): Promise<M
     title: `${loc(profile, 'name', locale)} | ${loc(profile, 'about', locale)}`,
     description: loc(profile, 'summary', locale),
   };
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-14 print:mt-4">
+      <h2 className="mb-2 text-lg font-bold print:mb-0">{title}</h2>
+      {children}
+    </section>
+  );
 }
 
 export default async function AboutPage({ params }: { params: Props }) {
@@ -69,12 +62,13 @@ export default async function AboutPage({ params }: { params: Props }) {
     projectRows.map((row) => [row.id, <ProjectBody key={row.id} project={toProject(row, locale)} />])
   );
 
-  const profileText = (name: string) => (
-    <EditableText url={PROFILE_URL} fields={PROFILE_FIELDS} row={profile} field={localizedKey(name, locale)} />
-  );
-
   // Edit-mode add/trash buttons of a resume list (admins only).
-  const sectionTools = (section: ResumeSection, title: string, initial: Record<string, unknown>, fields?: FieldDef[]) =>
+  const sectionTools = (
+    section: ResumeSection,
+    title: string,
+    initial: Record<string, unknown>,
+    { fields, className }: { fields?: FieldDef[]; className?: string } = {}
+  ) =>
     trash && (
       <SectionTools
         title={title}
@@ -83,129 +77,63 @@ export default async function AboutPage({ params }: { params: Props }) {
         labelKey={RESUME_SECTIONS[section].labelKey}
         trash={trash[section]}
         initial={initial}
+        className={className}
       />
     );
 
   return (
     <EditSessionProvider isAdmin={isAdmin}>
-      <main className="container relative mx-auto scroll-my-12 overflow-auto px-5 py-6 sm:p-9 md:p-16 print:p-12 print:pt-0">
-        <Section className="mx-auto w-full max-w-4xl space-y-16 print:space-y-4">
-          <div className="flex flex-col-reverse items-center justify-between gap-4 sm:flex-row">
-            <div className="flex-1 space-y-1.5 text-center sm:text-start">
-              <h1 className="mb-4 text-3xl lg:text-5xl font-bold">{profileText('about')}</h1>
-              <p className="max-w-md text-lg lg:text-2xl text-pretty text-muted-foreground print:text-[12px]">
-                {profileText('name')}
-              </p>
-              <p className="max-w-md items-center text-pretty text-sm text-muted-foreground">
-                <a
-                  className="inline-flex text-sm lg:text-md items-center gap-x-1.5 align-baseline leading-none hover:underline"
-                  href={loc(profile, 'location', locale)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <GlobeIcon className="size-3" />
-                  {profileText('location')}
-                </a>
-              </p>
-              <div className="flex justify-center items-center gap-1.5 pt-1 m-0 text-sm text-muted-foreground sm:justify-start print:hidden">
-                <SocialLinks rows={resume.social} locale={locale} />
-                {profile.email && (
-                  <D.Dialog>
-                    <D.DialogTrigger>
-                      <Button className="size-8 shadow-none p-2 bg-transparent" variant="outline" size="icon" asChild>
-                        <MailIcon className="size-4" />
-                      </Button>
-                    </D.DialogTrigger>
-                    <D.DialogContent className="max-w-[300px]">
-                      <D.DialogHeader>
-                        <D.DialogTitle className="p-0">Email Address</D.DialogTitle>
-                        <D.DialogDescription></D.DialogDescription>
-                      </D.DialogHeader>
-                      <div className="flex items-center space-x-2">
-                        <div className="grid flex-1 gap-2">
-                          <label htmlFor="link" className="sr-only">
-                            Link
-                          </label>
-                          <Input id="link" defaultValue={profile.email} readOnly />
-                        </div>
-                        <CopyLinkButton variant="default" url={profile.email} className="p-3" />
-                      </div>
-                    </D.DialogContent>
-                  </D.Dialog>
-                )}
-                <ItemTools url={PROFILE_URL} row={profile} fields={PROFILE_FIELDS} title="기본 정보" locale={locale} removable={false} />
-              </div>
-              {sectionTools('social', '소셜 링크', { sort_order: resume.social.length })}
-              <div className="hidden flex-col gap-x-1 text-sm text-muted-foreground print:flex print:text-[12px]">
-                {profile.email && (
-                  <a href={`mailto:${profile.email}`}>
-                    <span className="underline">{profile.email}</span>
-                  </a>
-                )}
-              </div>
-            </div>
-
-            <ProfileAvatar profile={profile} locale={locale} />
+      <main className="mx-auto w-full max-w-[808px] px-5 py-16 md:px-6 print:max-w-none print:p-12 print:pt-0">
+        <ProfileHeader profile={profile} socials={resume.social} locale={locale}>
+          {sectionTools('social', '링크', { sort_order: resume.social.length }, { className: 'mt-0' })}
+        </ProfileHeader>
+        <Section title="About Me">
+          <div className={cn('text-base/7 text-muted-foreground [&_p+p]:mt-4 print:text-[12px]', DATAS[locale].aboutClassName)}>
+            <ProfileSummary profile={profile} locale={locale} />
           </div>
-          <Section>
-            <h2 className="mb-2 text-xl font-semibold">about me</h2>
-            <div
-              className={cn(
-                'mx-auto flex text-start text-pretty leading-8 text-muted-foreground print:text-[12px]',
-                DATAS[locale].aboutClassName
-              )}
-            >
-              <ProfileSummary profile={profile} locale={locale} />
-            </div>
-          </Section>
-          <Section>
-            <h2 className="mb-2 text-xl font-semibold">Work Experience</h2>
-            <WorkList
-              works={resume.work}
-              points={resume.points}
-              projects={projectRows}
-              bodies={bodies}
-              pointFields={pointFields}
-              locale={locale}
-            />
-            {/* Both add rows share one line. */}
-            <div className="flex flex-wrap gap-x-2 empty:hidden">
-              {sectionTools('work', '경력', { sort_order: resume.work.length })}
-              {sectionTools(
-                'work-point',
-                '경력 세부 항목',
-                { work_id: resume.work[0]?.id, sort_order: resume.points.length },
-                pointFields
-              )}
-            </div>
-          </Section>
-          <Section>
-            <h2 className="mb-2 text-xl font-semibold">Education</h2>
-            <EducationList rows={resume.education} locale={locale} />
-            {sectionTools('education', '학력', { sort_order: resume.education.length })}
-          </Section>
-          <Section>
-            <h2 className="mb-2 text-xl font-semibold">Tech Stack</h2>
-            <SkillBadges rows={resume.skills} locale={locale} />
-            {sectionTools('skill', '기술 스택', {
-              line: resume.skills.at(-1)?.line ?? 0,
-              sort_order: resume.skills.length,
-            })}
-          </Section>
-
-          <Section className="print-force-new-page scroll-mb-16">
-            <h2 className="mb-2 text-xl font-semibold">Project</h2>
-            <ProjectGrid rows={projectRows} bodies={bodies} fields={PROJECT_FIELDS} locale={locale} />
-            {projectTrash && (
-              <SectionTools
-                title="프로젝트"
-                endpoint="/api/admin/projects"
-                fields={PROJECT_FIELDS}
-                labelKey="title_ko"
-                trash={projectTrash}
-              />
+        </Section>
+        <Section title="Work Experience">
+          <WorkList
+            works={resume.work}
+            points={resume.points}
+            projects={projectRows}
+            bodies={bodies}
+            pointFields={pointFields}
+            locale={locale}
+          />
+          {/* Both add rows share one line. */}
+          <div className="flex flex-wrap gap-x-2 empty:hidden">
+            {sectionTools('work', '경력', { sort_order: resume.work.length })}
+            {sectionTools(
+              'work-point',
+              '경력 세부 항목',
+              { work_id: resume.work[0]?.id, sort_order: resume.points.length },
+              { fields: pointFields }
             )}
-          </Section>
+          </div>
+        </Section>
+        <Section title="Education">
+          <EducationList rows={resume.education} locale={locale} />
+          {sectionTools('education', '학력', { sort_order: resume.education.length })}
+        </Section>
+        <Section title="Tech Stack">
+          <SkillList rows={resume.skills} locale={locale} />
+          {sectionTools('skill', '기술 스택', {
+            line: resume.skills.at(-1)?.line ?? 0,
+            sort_order: resume.skills.length,
+          })}
+        </Section>
+        <Section title="Project">
+          <ProjectList rows={projectRows} bodies={bodies} fields={PROJECT_FIELDS} locale={locale} />
+          {projectTrash && (
+            <SectionTools
+              title="프로젝트"
+              endpoint="/api/admin/projects"
+              fields={PROJECT_FIELDS}
+              labelKey="title_ko"
+              trash={projectTrash}
+            />
+          )}
         </Section>
       </main>
     </EditSessionProvider>
