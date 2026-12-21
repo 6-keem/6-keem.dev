@@ -36,18 +36,6 @@ interface PostsIndexRow {
   post_date: string;
 }
 
-interface TrackSummaryRow {
-  id: number;
-  track_name: string;
-  description: string | null;
-  thumbnail_url: string | null;
-  post_count: number | string;
-  first_post_category: string;
-  first_post_date: string;
-  first_post_thumbnail: string;
-  first_post_description: string;
-}
-
 interface TrackRow {
   id: number;
   track_name: string;
@@ -181,35 +169,6 @@ export async function getPostDetail(
   });
   if (error) throw error;
   return ((data ?? []) as PostRpcRow[]).map(mapPostRow);
-}
-
-export interface TrackSummary {
-  id: number;
-  trackName: string;
-  description: string | null;
-  thumbnailUrl: string | null;
-  postCount: number;
-  firstPostCategory: string;
-  firstPostDate: string;
-  firstPostThumbnail: string;
-  firstPostDescription: string;
-}
-
-export async function getTrackSummary(): Promise<TrackSummary[]> {
-  const { data, error } = await supabase.rpc('get_track_summary');
-  if (error) throw error;
-
-  return ((data ?? []) as TrackSummaryRow[]).map((row) => ({
-    id: row.id,
-    trackName: row.track_name,
-    description: row.description,
-    thumbnailUrl: row.thumbnail_url,
-    postCount: Number(row.post_count),
-    firstPostCategory: row.first_post_category,
-    firstPostDate: row.first_post_date,
-    firstPostThumbnail: row.first_post_thumbnail,
-    firstPostDescription: row.first_post_description,
-  }));
 }
 
 export async function getTrackPosts(trackId: number): Promise<Post[]> {
