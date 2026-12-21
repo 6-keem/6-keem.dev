@@ -3,6 +3,7 @@ import { invalidatePublicData, parseId, readFields, requireAdmin, softDeleteRow 
 import { supabaseAdmin } from '@/lib/supabase';
 import { PROJECT_FIELDS } from '@/lib/project';
 import { projectDbError } from '../db-error';
+import { checkProjectBodies } from '../check-mdx';
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -17,6 +18,9 @@ export async function PATCH(req: Request, context: Context) {
 
   const { values, error: invalid } = await readFields(req, PROJECT_FIELDS);
   if (invalid) return invalid;
+
+  const badMdx = await checkProjectBodies(values);
+  if (badMdx) return badMdx;
 
   const { data, error } = await supabaseAdmin()
     .from('project')

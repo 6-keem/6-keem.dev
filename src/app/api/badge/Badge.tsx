@@ -40,12 +40,13 @@ export default async function BlogBadge({
   category?: string | null;
   date?: string | null;
 }) {
-  let post: Post;
+  let post: Post | undefined;
   if (category && date) {
     post = (await getPostDetail(category, date))[0];
   } else {
     post = (await getPosts())[0];
   }
+  if (!post) return null;
   let currentX = 22;
 
   // 태그에 대한 SVG 요소 생성
