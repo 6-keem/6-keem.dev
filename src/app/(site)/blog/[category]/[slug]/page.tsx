@@ -6,7 +6,7 @@ import { PostFooter } from '@/components/post_detail/PostFooter';
 import { PostHeader } from '@/components/post_detail/PostHeader';
 import { TocRegistrar } from '@/components/post_list/TocRegister';
 import { checkPermission } from '@/lib/auth';
-import { baseDomain, blogName, blogThumbnailURL } from '@/config/const';
+import { baseDomain, blogDesc, blogName } from '@/config/const';
 import { parseToc } from '@/lib/post';
 import {
   getPostDetail,
@@ -36,9 +36,9 @@ export async function generateMetadata({ params }: { params: Props }): Promise<M
     return { title: blogName };
   }
 
-  const url = `${baseDomain}/blog/${decodedCategory}/${decodedSlug}`;
-  const image = post.thumbnail || blogThumbnailURL;
-  const description = post.description || undefined;
+  const url = `${baseDomain}/blog/${encodeURIComponent(decodedCategory)}/${encodeURIComponent(decodedSlug)}`;
+  const images = post.thumbnail ? [post.thumbnail] : undefined;
+  const description = post.description || blogDesc;
   const title = `${post.title} | ${blogName}`;
 
   return {
@@ -50,13 +50,13 @@ export async function generateMetadata({ params }: { params: Props }): Promise<M
       description,
       url,
       type: 'article',
-      images: [image],
+      images,
     },
     twitter: {
-      card: 'summary_large_image',
+      card: images ? 'summary_large_image' : 'summary',
       title,
       description,
-      images: [image],
+      images,
     },
   };
 }
