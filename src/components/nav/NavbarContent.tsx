@@ -18,11 +18,11 @@ export const NavbarContent = () => {
   ];
 
   return (
-    <div className="relative z-20 flex h-[64px] w-full items-center justify-between border-b border-border bg-background px-2 min-[22.5rem]:px-3 sm:px-5">
+    <div className="relative z-20 grid h-[64px] w-full grid-cols-[1fr_auto_1fr] items-center border-b border-border bg-background px-2 min-[22.5rem]:px-3 sm:flex sm:justify-between sm:px-5">
       <Link href="/" aria-label={t.home} title={t.home} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
         <Image src="/icon.svg" alt="" width={28} height={28} priority />
       </Link>
-      <div className="flex items-center gap-0.5 sm:gap-1">
+      <div className="contents sm:flex sm:items-center sm:gap-1">
         <ul className="flex items-center sm:gap-1">
           {navItems.map((item) => (
             <li key={item.path}>
