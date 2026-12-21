@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Pencil, RotateCcw, Trash2, Undo2 } from 'lucide-react';
+import { Pencil, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -98,11 +98,11 @@ export function ItemTools({ url, row, fields, title, locale, removable = true, c
         <Button
           size="icon"
           variant="ghost"
-          className={cn(iconButton, !removed && 'hover:bg-destructive hover:text-destructive-foreground')}
+          className={cn(iconButton, !removed && 'hover:bg-transparent hover:text-destructive')}
           aria-label={removed ? '삭제 취소' : `${title} 삭제`}
           onClick={guard(() => session.setRemoved(url, !removed))}
         >
-          {removed ? <Undo2 className="size-3" /> : <Trash2 className="size-3" />}
+          {removed ? <Undo2 className="size-3" /> : <X className="size-3.5" />}
         </Button>
       )}
       {open && (

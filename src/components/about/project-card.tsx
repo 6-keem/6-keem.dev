@@ -14,12 +14,15 @@ interface Props {
     // Shown instead of the plain title/description (inline editing).
     title?: ReactNode;
     desc?: ReactNode;
+    // Shown instead of the tag chips (inline editing).
+    tagChips?: ReactNode;
 }
 
 export function ProjectCard({
     project,
     title = project.title,
     desc = project.desc,
+    tagChips,
 }: Props) {
     const { startMonthString, endMonthString, tags, link } = project;
     const tagList = tags.split(",").map((item) => item.trim());
@@ -44,9 +47,9 @@ export function ProjectCard({
             </CardHeader>
             <CardContent className="mt-auto flex p-0">
                 <div className="mt-2 flex flex-wrap gap-1">
-                    {tagList.map((tag) => (
+                    {tagChips ?? tagList.map((tag) => (
                         <Badge
-                            className="px-1.5 py-0.5 print:px-1 print:py-0.5 print:text-[8px] print:leading-tight"
+                            className="rounded-full px-2 py-0.5 print:px-1 print:py-0.5 print:text-[8px] print:leading-tight"
                             variant="secondary"
                             key={tag}
                         >

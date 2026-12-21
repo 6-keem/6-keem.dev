@@ -3,9 +3,9 @@
 // About page parts that render the admin's pending changes (edits, new and
 // deleted items). Visitors get the same markup as before, rendered on the
 // server; edit controls only show in edit mode.
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { Link2 } from 'lucide-react';
+import { Link2, Plus, X } from 'lucide-react';
 import type { Locale } from '@/config/types';
 import { localizedKey, type FieldDef } from '@/lib/admin-fields';
 import type { ProjectRow } from '@/lib/project';
@@ -13,6 +13,7 @@ import { toProject } from '@/lib/project-view';
 import { PROFILE_FIELDS, RESUME_SECTIONS } from '@/lib/resume-sections';
 import type { ResumeEducation, ResumeProfile, ResumeSkill, ResumeSocial, ResumeWork, ResumeWorkPoint } from '@/lib/resume';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { useEditSession } from '@/components/admin/edit-session';
 import EditableText from '@/components/admin/EditableText';
 import { bySortOrder, ItemTools, useItems, type ListItem } from '@/components/admin/item-tools';
@@ -20,7 +21,6 @@ import { SOCIAL_ICONS } from '@/components/about/social-icons';
 import { ProjectCard } from '@/components/about/project-card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import * as D from '@/components/ui/dialog';
 
 export const PROFILE_URL = '/api/admin/resume/profile';
@@ -35,6 +35,10 @@ function Text({ item, fields, field, multiline }: { item: ListItem; fields: Fiel
   if (item.pending) return str(item.value[field]);
   return <EditableText url={item.url} fields={fields} row={item.row} field={field} multiline={multiline} />;
 }
+
+// A resume row: period on the left, content on the right (stacked on phones).
+const ROW = 'grid gap-1 sm:grid-cols-[10rem_1fr] sm:gap-x-6';
+const PERIOD = 'text-sm tabular-nums text-gray-500 sm:pt-0.5';
 
 const removedClass = (item: ListItem) => item.removed && 'opacity-40 line-through';
 
@@ -151,36 +155,33 @@ export function WorkList({ works, points, projects, bodies, pointFields, locale 
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       {workItems.map((work) => {
         const workPoints = work.pending ? [] : pointItems.filter((p) => str(p.value.work_id) === str(work.value.id));
         const endDate = str(work.value.end_date);
         return (
-          <Card key={work.url} className={cn('rounded-lg border p-6 text-card-foreground shadow-none', removedClass(work))}>
-            <CardHeader className="mb-3 p-0">
-              <div className="flex flex-col items-start justify-between gap-1 gap-x-2 text-base sm:flex-row sm:items-center">
-                <h3 className="inline-flex items-center justify-center gap-x-1 text-lg font-semibold leading-none">
-                  <a className="hover:underline" href={str(work.value.link)} target="_blank" rel="noreferrer">
-                    <Text item={work} fields={fields} field={localizedKey('company', locale)} />
-                  </a>
-                  <ItemTools url={work.url} row={work.row} fields={fields} title="경력" locale={locale} />
-                </h3>
-                <div className="text-sm tabular-nums text-gray-500">
-                  <Text item={work} fields={fields} field="start_date" />
-                  {' - '}
-                  {session.chrome ? <Text item={work} fields={fields} field="end_date" /> : endDate || 'Present'}
-                </div>
+          <div key={work.url} className={cn(ROW, removedClass(work))}>
+            <div className={PERIOD}>
+              <Text item={work} fields={fields} field="start_date" />
+              {' - '}
+              {session.chrome ? <Text item={work} fields={fields} field="end_date" /> : endDate || 'Present'}
+            </div>
+            <div className="min-w-0">
+              <h3 className="inline-flex items-center gap-x-1 text-lg font-semibold leading-none">
+                <a className="hover:underline" href={str(work.value.link)} target="_blank" rel="noreferrer">
+                  <Text item={work} fields={fields} field={localizedKey('company', locale)} />
+                </a>
+                <ItemTools url={work.url} row={work.row} fields={fields} title="경력" locale={locale} />
+              </h3>
+              <div className="mt-3 text-pretty text-sm text-muted-foreground">
+                <Text item={work} fields={fields} field={localizedKey('description', locale)} />
               </div>
-            </CardHeader>
-            <CardDescription className="text-pretty text-sm">
-              <Text item={work} fields={fields} field={localizedKey('description', locale)} />
-            </CardDescription>
-
-            <h4 className="mt-7 border-t pt-4 font-semibold leading-none print:text-[12px]">
-              <Text item={work} fields={fields} field={localizedKey('title', locale)} />
-            </h4>
-            {workPoints.length > 0 && <ul className="mt-4 list-disc space-y-2 text-sm">{workPoints.map(point)}</ul>}
-          </Card>
+              <h4 className="mt-5 border-t pt-4 font-semibold leading-none print:text-[12px]">
+                <Text item={work} fields={fields} field={localizedKey('title', locale)} />
+              </h4>
+              {workPoints.length > 0 && <ul className="mt-4 list-disc space-y-2 text-sm">{workPoints.map(point)}</ul>}
+            </div>
+          </div>
         );
       })}
     </div>
@@ -192,26 +193,24 @@ export function EducationList({ rows, locale }: { rows: ResumeEducation[]; local
   const { fields } = RESUME_SECTIONS.education;
   const items = useItems(`${RESUME_URL}/education`, rows, bySortOrder);
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       {items.map((item) => (
-        <Card key={item.url} className={cn('shadow-none rounded-lg', removedClass(item))}>
-          <CardHeader className="pb-0">
-            <div className="flex flex-col items-start justify-between gap-1 gap-x-2 text-base sm:flex-row sm:items-center">
-              <h3 className="text-lg font-semibold leading-none">
-                <Text item={item} fields={fields} field={localizedKey('school', locale)} />
-                <ItemTools url={item.url} row={item.row} fields={fields} title="학력" locale={locale} className="ml-2" />
-              </h3>
-              <div className="text-sm tabular-nums text-gray-500">
-                <Text item={item} fields={fields} field="start_date" />
-                {' - '}
-                {session.chrome ? <Text item={item} fields={fields} field="end_date" /> : str(item.value.end_date)}
-              </div>
+        <div key={item.url} className={cn(ROW, removedClass(item))}>
+          <div className={PERIOD}>
+            <Text item={item} fields={fields} field="start_date" />
+            {' - '}
+            {session.chrome ? <Text item={item} fields={fields} field="end_date" /> : str(item.value.end_date)}
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-lg font-semibold leading-none">
+              <Text item={item} fields={fields} field={localizedKey('school', locale)} />
+              <ItemTools url={item.url} row={item.row} fields={fields} title="학력" locale={locale} className="ml-2" />
+            </h3>
+            <div className="mt-2 text-pretty text-base text-muted-foreground print:text-[12px]">
+              <Text item={item} fields={fields} field={localizedKey('degree', locale)} />
             </div>
-          </CardHeader>
-          <CardContent className="text-pretty text-muted-foreground mt-2 text-base print:text-[12px]">
-            <Text item={item} fields={fields} field={localizedKey('degree', locale)} />
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       ))}
     </div>
   );
@@ -264,6 +263,60 @@ type ProjectGridProps = {
   locale: Locale;
 };
 
+// Tags of a project as chips: a quiet x removes one, "+ tag" adds one. The tags
+// are one comma-separated field, so this only stages an edit of that field.
+function TagChips({ item, fields, locale }: { item: ListItem; fields: FieldDef[]; locale: Locale }) {
+  const session = useEditSession();
+  const [adding, setAdding] = useState(false);
+  const key = localizedKey('tags', locale);
+  const tags = str(item.value[key]).split(',').map((t) => t.trim()).filter(Boolean);
+  const write = (next: string[]) => {
+    const value = next.join(', ');
+    session.setField(item.url, fields, item.row, key, value);
+  };
+  const add = (text: string) => {
+    const tag = text.replace(/,/g, ' ').trim();
+    setAdding(false);
+    if (tag && !tags.includes(tag)) write([...tags, tag]);
+  };
+  const chip = 'rounded-full px-2 py-0.5';
+  return (
+    <>
+      {tags.map((tag) => (
+        <Badge key={tag} variant="secondary" className={cn(chip, 'gap-0.5 pr-1')}>
+          {tag}
+          <button
+            type="button"
+            aria-label={`${tag} 삭제`}
+            className="rounded-full text-muted-foreground hover:text-destructive"
+            onClick={() => write(tags.filter((t) => t !== tag))}
+          >
+            <X className="size-3" />
+          </button>
+        </Badge>
+      ))}
+      {adding ? (
+        <input
+          autoFocus
+          aria-label="태그 추가"
+          className="h-5 w-24 rounded-full border bg-transparent px-2 text-xs outline-none focus:border-foreground"
+          onBlur={(e) => add(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') add(e.currentTarget.value);
+            if (e.key === 'Escape') setAdding(false);
+          }}
+        />
+      ) : (
+        <button type="button" onClick={() => setAdding(true)}>
+          <Badge variant="outline" className={cn(chip, 'gap-0.5 border-dashed text-muted-foreground hover:text-foreground')}>
+            <Plus className="size-3" /> tag
+          </Badge>
+        </button>
+      )}
+    </>
+  );
+}
+
 export function ProjectGrid({ rows, bodies, fields, locale }: ProjectGridProps) {
   const session = useEditSession();
   const items = useItems(PROJECTS_URL, rows, byStartMonth);
@@ -278,6 +331,7 @@ export function ProjectGrid({ rows, bodies, fields, locale }: ProjectGridProps) 
                 project={project}
                 title={<Text item={item} fields={fields} field={localizedKey('title', locale)} />}
                 desc={<Text item={item} fields={fields} field={localizedKey('description', locale)} />}
+                tagChips={item.pending ? undefined : <TagChips item={item} fields={fields} locale={locale} />}
               />
               <ItemTools url={item.url} row={item.row} fields={fields} title="프로젝트" locale={locale} className="absolute right-2 top-2" />
             </div>
