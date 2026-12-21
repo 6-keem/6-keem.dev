@@ -18,19 +18,19 @@ export const NavbarContent = () => {
   ];
 
   return (
-    <div className="relative z-20 flex h-[64px] w-full items-center justify-between border-b border-border bg-background px-5">
-      <Link href="/" aria-label={t.home} title={t.home} className="inline-flex h-10 w-10 items-center justify-center rounded-full">
+    <div className="relative z-20 flex h-[64px] w-full items-center justify-between border-b border-border bg-background px-2 min-[22.5rem]:px-3 sm:px-5">
+      <Link href="/" aria-label={t.home} title={t.home} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
         <Image src="/icon.svg" alt="" width={28} height={28} priority />
       </Link>
-      <div className="flex items-center gap-1">
-        <ul className="hidden items-center gap-1 sm:flex">
+      <div className="flex items-center gap-0.5 sm:gap-1">
+        <ul className="flex items-center sm:gap-1">
           {navItems.map((item) => (
             <li key={item.path}>
               <Link
                 href={item.path}
                 aria-current={item.active ? 'page' : undefined}
                 className={cn(
-                  'inline-flex h-9 items-center rounded-full px-3.5 text-sm font-semibold transition-colors',
+                  'inline-flex h-10 items-center whitespace-nowrap rounded-full px-1.5 text-[13px] font-semibold transition-colors min-[22.5rem]:px-2 sm:h-9 sm:px-3.5 sm:text-sm',
                   item.active ? 'bg-secondary text-text-selected' : 'text-text-unselected hover:text-text-selected',
                 )}
               >
