@@ -24,10 +24,10 @@ export function LanguageMenu() {
     <M.DropdownMenu modal={false}>
       <M.DropdownMenuTrigger
         aria-label={`${NAV_TEXT[locale].language}: ${current.name}`}
-        className="inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold tracking-wide text-foreground/80 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-accent print:hidden"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold tracking-wide text-foreground/80 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-accent print:hidden"
       >
         <Globe className="size-4" strokeWidth={2} />
-        {current.code}
+        <span className="pt-px">{current.code}</span>
       </M.DropdownMenuTrigger>
       <M.DropdownMenuContent align="end" className="w-36">
         {LANGUAGES.map((l) => (

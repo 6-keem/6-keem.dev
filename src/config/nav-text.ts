@@ -1,6 +1,6 @@
 import { Locale } from './types';
 
-// Site UI copy (navigation and sidebar) in each language.
+// Site UI copy (navigation) in each language.
 export const NAV_TEXT = {
   ko: {
     blog: '블로그',

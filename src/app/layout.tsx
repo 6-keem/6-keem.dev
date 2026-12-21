@@ -4,7 +4,6 @@ import { ScrollProvider } from '@/components/provider/ScrollProvider';
 import { Metadata } from 'next';
 import { baseDomain, blogName, blogThumbnailURL } from '@/config/const';
 import { SessionProvider } from 'next-auth/react';
-import { SidebarProvider } from '@/components/provider/SidebarProvider';
 import { TocProvider } from '@/components/provider/TocProvider';
 import ScrollTopOnNavFlag from '@/components/common/ScrollTopOnNavFlag';
 import { Toaster as SonnerToaster } from 'sonner';
@@ -43,10 +42,8 @@ export default function RootLayout({
           <TocProvider>
             <ScrollProvider>
               <SessionProvider>
-                <SidebarProvider>
-                  <ScrollTopOnNavFlag />
-                  {children}
-                </SidebarProvider>
+                <ScrollTopOnNavFlag />
+                {children}
                 <SonnerToaster richColors position="top-center" />
               </SessionProvider>
             </ScrollProvider>

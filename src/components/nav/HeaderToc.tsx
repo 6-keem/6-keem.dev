@@ -7,7 +7,6 @@ import Link from 'next/link';
 import { useState, useEffect, useRef } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useSidebar } from '../provider/SidebarProvider';
 
 interface Props {
   toc: HeadingItem[];
@@ -15,7 +14,6 @@ interface Props {
 }
 
 const TocContent = ({ toc, navTopMargin }: Props) => {
-  const { open } = useSidebar();
   const [isOpen, setIsOpen] = useState(false);
   const lastActiveIdRef = useRef(toc[0]?.link);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -61,7 +59,7 @@ const TocContent = ({ toc, navTopMargin }: Props) => {
   }
 
   const scrollBasedMargin = -20 + (-navTopMargin / 65) * 20;
-  const finalTocMargin = open ? -20 : scrollBasedMargin;
+  const finalTocMargin = scrollBasedMargin;
 
   return (
     <AnimatePresence>
@@ -72,7 +70,7 @@ const TocContent = ({ toc, navTopMargin }: Props) => {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.2 }}
-          className={`not-prose w-full bg-background border-b border-foreground-50 transition-[margin-left] duration-300 ${open ? 'ml-48' : ''}`}
+          className={`not-prose w-full bg-background border-b border-foreground-50 transition-[margin-left] duration-300`}
           style={{ marginTop: finalTocMargin }}
         >
           <div ref={containerRef} className="relative flex flex-col px-8 pt-2 pb-1">
