@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface PaginationProps {
@@ -15,8 +15,6 @@ function pageHref(basePath: string, page: number) {
 }
 
 export default function Pagination({ currentPage, totalPages, basePath, anchorId }: PaginationProps) {
-  const router = useRouter();
-
   if (totalPages <= 1) return null;
 
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
@@ -25,9 +23,12 @@ export default function Pagination({ currentPage, totalPages, basePath, anchorId
 
   const baseBtn = 'w-8 h-8 rounded-md flex items-center justify-center text-sm font-medium transition-colors';
 
-  const navigate = (page: number) => {
-    if (page === currentPage) return;
-    router.push(pageHref(basePath, page), { scroll: false });
+  // Real links so crawlers and keyboards can follow them; the click only adds the smooth scroll.
+  const onClick = (page: number) => (e: React.MouseEvent) => {
+    if (page === currentPage) {
+      e.preventDefault();
+      return;
+    }
     if (anchorId) {
       document.getElementById(anchorId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -35,36 +36,52 @@ export default function Pagination({ currentPage, totalPages, basePath, anchorId
 
   return (
     <div className="flex items-center justify-center gap-1 pt-10">
-      <button
-        type="button"
-        disabled={!canPrev}
-        onClick={() => canPrev && navigate(currentPage - 1)}
-        className={`${baseBtn} ${canPrev ? 'text-muted-foreground hover:bg-secondary' : 'text-muted-foreground/40 cursor-default'}`}
-        aria-label="이전 페이지"
-      >
-        <ChevronLeft size={16} />
-      </button>
+      {canPrev ? (
+        <Link
+          href={pageHref(basePath, currentPage - 1)}
+          scroll={false}
+          onClick={onClick(currentPage - 1)}
+          className={`${baseBtn} text-muted-foreground hover:bg-secondary`}
+          aria-label="이전 페이지"
+          rel="prev"
+        >
+          <ChevronLeft size={16} />
+        </Link>
+      ) : (
+        <span role="link" aria-disabled="true" className={`${baseBtn} text-muted-foreground/40 cursor-default`} aria-label="이전 페이지">
+          <ChevronLeft size={16} />
+        </span>
+      )}
       {pages.map((p) => (
-        <button
+        <Link
           key={p}
-          type="button"
-          onClick={() => navigate(p)}
+          href={pageHref(basePath, p)}
+          scroll={false}
+          onClick={onClick(p)}
+          aria-current={p === currentPage ? 'page' : undefined}
           className={`${baseBtn} ${
             p === currentPage ? 'bg-secondary text-foreground font-bold' : 'text-muted-foreground hover:bg-secondary'
           }`}
         >
           {p}
-        </button>
+        </Link>
       ))}
-      <button
-        type="button"
-        disabled={!canNext}
-        onClick={() => canNext && navigate(currentPage + 1)}
-        className={`${baseBtn} ${canNext ? 'text-muted-foreground hover:bg-secondary' : 'text-muted-foreground/40 cursor-default'}`}
-        aria-label="다음 페이지"
-      >
-        <ChevronRight size={16} />
-      </button>
+      {canNext ? (
+        <Link
+          href={pageHref(basePath, currentPage + 1)}
+          scroll={false}
+          onClick={onClick(currentPage + 1)}
+          className={`${baseBtn} text-muted-foreground hover:bg-secondary`}
+          aria-label="다음 페이지"
+          rel="next"
+        >
+          <ChevronRight size={16} />
+        </Link>
+      ) : (
+        <span role="link" aria-disabled="true" className={`${baseBtn} text-muted-foreground/40 cursor-default`} aria-label="다음 페이지">
+          <ChevronRight size={16} />
+        </span>
+      )}
     </div>
   );
 }

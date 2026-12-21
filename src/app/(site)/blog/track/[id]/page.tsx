@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import ArticleList from '@/components/post_list/blog/ArticleList';
 import TrackHeader from '@/components/post_list/blog/TrackHeader';
-import { baseDomain, blogName, blogThumbnailURL } from '@/config/const';
+import { baseDomain, blogName } from '@/config/const';
 import { photoUrl } from '@/lib/gallery';
 import { getTrackDetail, getTrackPosts } from '@/lib/supabase-function';
 
@@ -18,11 +18,11 @@ export async function generateMetadata({ params }: { params: Props }): Promise<M
     openGraph: {
       title,
       url: `${baseDomain}/blog/track/${id}`,
-      images: [detail?.thumbnailUrl ?? blogThumbnailURL],
+      images: detail?.thumbnailUrl ? [detail.thumbnailUrl] : undefined,
     },
     twitter: {
       title,
-      images: [detail?.thumbnailUrl ?? blogThumbnailURL],
+      images: detail?.thumbnailUrl ? [detail.thumbnailUrl] : undefined,
     },
   };
 }

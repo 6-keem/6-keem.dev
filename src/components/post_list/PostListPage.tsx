@@ -30,7 +30,7 @@ const PostListPage = async ({ category, page = 1 }: PostListProps) => {
     getPostsLazy(category, PAGE_SIZE, offset, adminOpts),
     getHeroPosts(),
   ]);
-  const basePath = category ? `/blog/${category}` : '/blog';
+  const basePath = category ? `/blog/${category}` : '/';
 
   return (
     <>

@@ -2,11 +2,12 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import PostListPage from '@/components/post_list/PostListPage';
-import { baseDomain, blogName, blogThumbnailURL } from '@/config/const';
+import { baseDomain, blogName } from '@/config/const';
 import { getCategoryList } from '@/lib/supabase-function';
 import AdminActions from '@/components/admin/AdminActions';
 
 type Props = Promise<{ category: string }>;
+type SearchParams = Promise<{ page?: string }>;
 
 // 허용된 param 외 접근시 404
 export const dynamicParams = false;
@@ -17,28 +18,31 @@ export async function generateStaticParams() {
   return paramList;
 }
 
-export async function generateMetadata({ params }: { params: Props }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: Props; searchParams: SearchParams }): Promise<Metadata> {
   const { category } = await params;
 
   const decodedCategory = decodeURIComponent(category);
   const title = `${decodedCategory} | ${blogName}`;
-  const url = `${baseDomain}/${decodedCategory}`;
+  const description = `${blogName}의 ${decodedCategory} 글`;
+  const page = Number((await searchParams).page);
+  const path = `${baseDomain}/blog/${encodeURIComponent(decodedCategory)}`;
+  const url = Number.isInteger(page) && page > 1 ? `${path}?page=${page}` : path;
 
   return {
     title,
+    description,
+    alternates: { canonical: url },
     openGraph: {
       title,
+      description,
       url,
-      images: [blogThumbnailURL],
     },
     twitter: {
       title,
-      images: [blogThumbnailURL],
+      description,
     },
   };
 }
-
-type SearchParams = Promise<{ page?: string }>;
 
 const CategoryPage = async ({ params, searchParams }: { params: Props; searchParams: SearchParams }) => {
   const { category } = await params;
