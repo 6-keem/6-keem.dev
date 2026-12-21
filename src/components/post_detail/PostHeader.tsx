@@ -22,13 +22,13 @@ export const PostHeader = ({ post }: Props) => {
         <button
           type="button"
           onClick={() => router.push(`/blog/${post.category}`)}
-          className="inline-block text-sm font-semibold text-brand bg-brand-soft rounded-md px-2.5 py-1 transition-transform duration-200 hover:scale-110"
+          className="inline-block text-sm font-semibold text-brand bg-brand-soft dark:bg-[#1e2534] rounded-md px-2.5 py-1 transition-transform duration-200 hover:scale-110"
         >
           {post.category}
         </button>
         <span className="text-sm font-medium text-muted-foreground bg-secondary rounded-md px-2.5 py-1">{post.date.toString()}</span>
       </div>
-      <p className="text-foreground font-medium text-5xl">{post.title}</p>
+      <p className="text-foreground font-medium text-5xl leading-tight">{post.title}</p>
       <div className="text-lg font-light text-foreground">{post.description}</div>
       <div className="w-full py-4">
         <Image src={post.thumbnail} alt={post.title} width={1080} height={400} className="rounded-2xl object-cover" />

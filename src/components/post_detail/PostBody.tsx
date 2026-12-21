@@ -14,7 +14,7 @@ interface Props {
 
 export const PostBody = async ({ currentPost }: Props) => {
   return (
-    <div className="w-full max-w-[750px] mx-auto">
+    <div className="w-full max-w-[750px] mx-auto text-[17px] leading-[1.8]">
       {/* <hr className="mt-5 border-foreground-100" /> */}
       <MDXRemote
         source={currentPost.content}
