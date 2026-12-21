@@ -3,11 +3,22 @@ import {
   getPostsCount,
   getPostsLazy,
 } from '@/lib/supabase-function';
+import type { Post, PostSummary } from '@/config/types';
 import { checkPermission } from '@/lib/auth';
 import HeroSlider from './blog/HeroSlider';
 import PaginatedArticleList from './blog/PaginatedArticleList';
 
 const PAGE_SIZE = 5;
+
+const toSummary = ({ id, title, category, description, date, thumbnail, published }: Post): PostSummary => ({
+  id,
+  title,
+  category,
+  description,
+  date,
+  thumbnail,
+  published,
+});
 
 interface PostListProps {
   category?: string;
@@ -31,12 +42,12 @@ const PostListPage = async ({ category, page = 1 }: PostListProps) => {
 
   return (
     <>
-      {isRoot && <HeroSlider posts={heroPosts} />}
+      {isRoot && <HeroSlider posts={heroPosts.map(toSummary)} />}
 
       <section className="mx-auto mt-24 mb-24 w-full max-w-[840px] px-5">
         <main>
           <PaginatedArticleList
-            posts={pagePosts}
+            posts={pagePosts.map(toSummary)}
             category={category}
             currentPage={safePage}
             totalPages={totalPages}

@@ -1,9 +1,9 @@
-import type { Post } from '@/config/types';
+import type { PostSummary } from '@/config/types';
 import ArticleList from './ArticleList';
 import Pagination from './Pagination';
 
 interface Props {
-  posts: Post[];
+  posts: PostSummary[];
   category?: string;
   currentPage: number;
   totalPages: number;
