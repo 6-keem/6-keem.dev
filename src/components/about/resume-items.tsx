@@ -30,6 +30,7 @@ import EditableText, { isComposing } from '@/components/admin/EditableText';
 import { bySortOrder, ItemTools, RemoveButton, useItems, type ListItem } from '@/components/admin/item-tools';
 import { SOCIAL_ICONS } from '@/components/about/social-icons';
 import CopyLinkButton from '@/components/common/CopyLinkButton';
+import { optimizedUrl } from '@/lib/image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import * as D from '@/components/ui/dialog';
@@ -218,7 +219,7 @@ export function ProfileHeader({
   return (
     <>
       <Avatar className="size-28">
-        <AvatarImage alt={text('name')} src={str(value.avatar_url) || '/placeholder.svg'} />
+        <AvatarImage alt={text('name')} src={optimizedUrl(str(value.avatar_url) || '/placeholder.svg', 112)} />
         <AvatarFallback>{text('initials')}</AvatarFallback>
       </Avatar>
       <div className="mt-5 flex items-center gap-3">
