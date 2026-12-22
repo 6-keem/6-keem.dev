@@ -5,9 +5,10 @@ import { useRouter } from 'next/navigation';
 import { Pencil, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { LANGUAGES } from '@/config/nav-text';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import type { Locale } from '@/config/types';
-import { localeFields, type FieldDef } from '@/lib/admin-fields';
+import { missingLocales, type FieldDef } from '@/lib/admin-fields';
 import { adminRequest } from '@/lib/admin-client';
 import { cn } from '@/lib/utils';
 import { useEditSession } from './edit-session';
@@ -90,6 +91,9 @@ export function ItemTools({ url, row, fields, title, locale, removable = true, l
 
   const removed = session.isRemoved(url);
   const editable = !removed;
+  // Languages with a blank text, counting unsaved edits.
+  const missing = removed ? [] : missingLocales(fields, session.read(url, row));
+  const missingCodes = missing.map((m) => LANGUAGES.find((l) => l.locale === m)?.code).join(', ');
 
   return (
     <span className={cn('relative inline-flex shrink-0 items-center gap-1 print:hidden', className)}>
@@ -118,12 +122,24 @@ export function ItemTools({ url, row, fields, title, locale, removable = true, l
         </Button>
       )}
       {removable && <RemoveButton label={title} removed={removed} onClick={() => session.setRemoved(url, !removed)} />}
+      {missing.length > 0 && (
+        // Out of the flow (after the x), so it never moves the item.
+        <span
+          role="img"
+          aria-label={`빈 칸: ${missingCodes}`}
+          title={`빈 칸: ${missingCodes}`}
+          className="absolute left-full top-1/2 grid size-4 -translate-y-1/2 place-items-center"
+        >
+          <span className="size-1.5 rounded-full bg-red-500" />
+        </span>
+      )}
       {open && (
         <ItemSheet
           open
           onOpenChange={setOpen}
           title={`${title} 수정`}
-          fields={localeFields(fields, locale)}
+          fields={fields}
+          locale={locale}
           initial={session.read(url, row)}
           submitLabel="적용"
           onSubmit={(values) => {

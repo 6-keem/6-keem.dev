@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { localeFields, toFormValues, type FieldDef } from '@/lib/admin-fields';
+import { toFormValues, type FieldDef } from '@/lib/admin-fields';
 import { useEditSession } from './edit-session';
 import ItemSheet from './ItemSheet';
 
@@ -19,9 +19,9 @@ type Props = {
   className?: string;
 };
 
-// "Add" button (edit mode only) that opens a dialog for the fields of a new item
-// in the editing language and stages it in the edit session; it is sent on Save,
-// once the other languages are filled in too.
+// "Add" button (edit mode only) that opens a dialog for the fields of a new item,
+// in every language (tabs inside the dialog), and stages it in the edit session;
+// it is sent on Save.
 export default function AddItemDialog({ endpoint, fields, name, label, initial = {}, className }: Props) {
   const session = useEditSession();
   const [open, setOpen] = useState(false);
@@ -40,7 +40,8 @@ export default function AddItemDialog({ endpoint, fields, name, label, initial =
           open
           onOpenChange={setOpen}
           title={title}
-          fields={localeFields(fields, locale)}
+          fields={fields}
+          locale={locale}
           initial={initial}
           submitLabel="추가"
           onSubmit={(values) => {

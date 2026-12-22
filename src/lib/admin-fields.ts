@@ -30,14 +30,9 @@ export const isIsoDate = (s: string) =>
 
 export const localizedKey = (name: string, locale: Locale) => `${name}_${locale}`;
 
-// `fields` as edited in one language: a localized field becomes the single
-// (required) field of that locale.
-export const localeFields = (fields: FieldDef[], locale: Locale): FieldDef[] =>
-  fields.map((f) =>
-    f.localized
-      ? { ...f, name: localizedKey(f.name, locale), label: `${f.label} (${locale.toUpperCase()})`, localized: false, required: true }
-      : f
-  );
+// Languages in which `row` has no text for some localized field of `fields`.
+export const missingLocales = (fields: FieldDef[], row: Record<string, unknown>): Locale[] =>
+  LOCALES.filter((l) => fields.some((f) => f.localized && !String(row[localizedKey(f.name, l)] ?? '').trim()));
 
 // Fields an update (PATCH) may change.
 export const editableFields = (fields: FieldDef[]) => fields.filter((f) => !f.readOnly);
