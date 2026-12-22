@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Pencil, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Pencil, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { LANGUAGES } from '@/config/nav-text';
@@ -68,6 +68,31 @@ export function RemoveButton({ label, removed, onClick }: { label: string; remov
   );
 }
 
+// Swaps `item` with its neighbour (`step` -1 up, +1 down) in `group` (the
+// visible items of one list, in order) by staging their sort_order. Items with
+// the same order are renumbered, so the swap is always visible.
+function moveItem(session: ReturnType<typeof useEditSession>, group: ListItem[], item: ListItem, step: number, fields: FieldDef[]) {
+  const from = group.findIndex((i) => i.url === item.url);
+  const to = from + step;
+  if (from < 0 || to < 0 || to >= group.length) return;
+  const next = [...group];
+  [next[from], next[to]] = [next[to], next[from]];
+  const a = num(group[from].value.sort_order);
+  const b = num(group[to].value.sort_order);
+  // Distinct orders trade places; otherwise the group is numbered from its lowest.
+  const orders =
+    a !== b
+      ? new Map([
+          [group[from].url, b],
+          [group[to].url, a],
+        ])
+      : new Map(next.map((i, n) => [i.url, Math.min(...group.map((g) => num(g.value.sort_order))) + n]));
+  for (const i of group) {
+    const order = orders.get(i.url);
+    if (order !== undefined && order !== num(i.value.sort_order)) session.setField(i.url, fields, i.row, 'sort_order', String(order));
+  }
+}
+
 type ToolsProps = {
   url: string;
   row: Row;
@@ -75,6 +100,11 @@ type ToolsProps = {
   title: string;
   locale: Locale;
   removable?: boolean;
+  // Show the pencil (default). Off for rows whose fields are all edited inline.
+  pencil?: boolean;
+  // The visible items of this item's list or group, in order: shows move up /
+  // down buttons that swap sort_order with the neighbour.
+  move?: ListItem[];
   // Chips and pills: this text opens the sheet instead of a pencil.
   label?: string;
   className?: string;
@@ -84,9 +114,11 @@ type ToolsProps = {
 // for what is not edited inline, and a delete toggle. Both only stage changes.
 // In a list row the pencil shows when the row (`group/item`) is hovered or
 // focused.
-export function ItemTools({ url, row, fields, title, locale, removable = true, label, className }: ToolsProps) {
+export function ItemTools({ url, row, fields, title, locale, removable = true, pencil = true, move, label, className }: ToolsProps) {
   const session = useEditSession();
   const [open, setOpen] = useState(false);
+  // Language tab the sheet opens on.
+  const [start, setStart] = useState(locale);
   if (!session.chrome) return null;
 
   const removed = session.isRemoved(url);
@@ -99,13 +131,22 @@ export function ItemTools({ url, row, fields, title, locale, removable = true, l
     <span className={cn('relative inline-flex shrink-0 items-center gap-1 print:hidden', className)}>
       {label !== undefined &&
         (editable ? (
-          <button type="button" data-edit={url} aria-label={`${title} 수정`} className="hover:underline" onClick={() => setOpen(true)}>
+          <button
+            type="button"
+            data-edit={url}
+            aria-label={`${title} 수정`}
+            className="hover:underline"
+            onClick={() => {
+              setStart(locale);
+              setOpen(true);
+            }}
+          >
             {label}
           </button>
         ) : (
           label
         ))}
-      {label === undefined && editable && (
+      {label === undefined && editable && pencil && (
         <Button
           size="icon"
           variant="ghost"
@@ -116,22 +157,52 @@ export function ItemTools({ url, row, fields, title, locale, removable = true, l
               'absolute right-full size-4 opacity-0 [&_svg]:size-3 focus-visible:opacity-100 group-focus-within/item:opacity-100 group-hover/item:opacity-100'
           )}
           aria-label={`${title} 수정`}
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setStart(locale);
+            setOpen(true);
+          }}
         >
           <Pencil className="size-3" />
         </Button>
       )}
+      {move && editable && (
+        <span className="absolute right-full flex items-center opacity-0 focus-within:opacity-100 group-focus-within/item:opacity-100 group-hover/item:opacity-100">
+          {[-1, 1].map((step) => {
+            const index = move.findIndex((i) => i.url === url);
+            const item = move[index];
+            const Icon = step < 0 ? ChevronUp : ChevronDown;
+            return (
+              <Button
+                key={step}
+                size="icon"
+                variant="ghost"
+                className={cn(iconButton, 'size-4 [&_svg]:size-3')}
+                aria-label={`${title} ${step < 0 ? '위로' : '아래로'} 이동`}
+                disabled={index < 0 || index + step < 0 || index + step >= move.length}
+                onClick={() => moveItem(session, move, item, step, fields)}
+              >
+                <Icon />
+              </Button>
+            );
+          })}
+        </span>
+      )}
       {removable && <RemoveButton label={title} removed={removed} onClick={() => session.setRemoved(url, !removed)} />}
       {missing.length > 0 && (
-        // Out of the flow (after the x), so it never moves the item.
-        <span
-          role="img"
-          aria-label={`빈 칸: ${missingCodes}`}
-          title={`빈 칸: ${missingCodes}`}
-          className="absolute left-full top-1/2 grid size-4 -translate-y-1/2 place-items-center"
+        // Out of the flow (after the x), so it never moves the item. The
+        // button is 16px with a 28px hit area; the dot inside is 6px.
+        <button
+          type="button"
+          aria-label={`빈 칸: ${missingCodes} — 수정`}
+          title={`빈 칸: ${missingCodes} — 수정`}
+          className="absolute left-full top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded-full outline-none after:absolute after:-inset-1.5 after:rounded-full focus-visible:ring-1 focus-visible:ring-ring"
+          onClick={() => {
+            setStart(missing[0]);
+            setOpen(true);
+          }}
         >
           <span className="size-1.5 rounded-full bg-red-500" />
-        </span>
+        </button>
       )}
       {open && (
         <ItemSheet
@@ -139,7 +210,7 @@ export function ItemTools({ url, row, fields, title, locale, removable = true, l
           onOpenChange={setOpen}
           title={`${title} 수정`}
           fields={fields}
-          locale={locale}
+          locale={start}
           initial={session.read(url, row)}
           submitLabel="적용"
           onSubmit={(values) => {

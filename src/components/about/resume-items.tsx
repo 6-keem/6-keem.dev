@@ -366,6 +366,41 @@ export function ProfileSummary({ profile, locale: pageLocale }: { profile: Resum
   return markdown;
 }
 
+const NO_PROJECT = '__none__';
+
+// The project a work point links to (its text opens the project in a dialog):
+// a dropdown of the projects, staged like any other edit.
+function PointProject({ item, fields, projects, locale }: { item: ListItem; fields: FieldDef[]; projects: ProjectRow[]; locale: Locale }) {
+  const session = useEditSession();
+  const slug = str(item.value.project_slug);
+  const known = !slug || projects.some((p) => p.slug === slug);
+  return (
+    <Select
+      value={slug || NO_PROJECT}
+      onValueChange={(v) => session.setField(item.url, fields, item.row, 'project_slug', v === NO_PROJECT ? '' : v)}
+    >
+      <SelectTrigger
+        aria-label="연결된 프로젝트"
+        className={cn(
+          '-mx-2 mt-0.5 h-7 w-auto max-w-full gap-2 rounded-sm border-0 bg-transparent px-2 text-xs shadow-none hover:bg-secondary',
+          slug !== str(item.row.project_slug) && 'ring-1 ring-amber-500'
+        )}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={NO_PROJECT}>프로젝트 없음</SelectItem>
+        {!known && <SelectItem value={slug}>{slug}</SelectItem>}
+        {projects.map((p) => (
+          <SelectItem key={p.id} value={p.slug}>
+            {toProject(p, locale).title}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 type WorkListProps = {
   works: ResumeWork[];
   points: ResumeWorkPoint[];
@@ -385,15 +420,25 @@ export function WorkList({ works, points, projects, bodies, pointFields, locale:
 
   const lines = useLines('work-point', pointFields, '경력 세부 항목', locale);
 
-  const point = (item: ListItem) => {
+  const point = (item: ListItem, group: ListItem[]) => {
     const text = str(item.value[localizedKey('text', locale)]);
     if (session.chrome) {
       return (
         <li key={item.url} className={cn(ITEM, removedClass(item))}>
           <div className="min-w-0 flex-1">
             <Text item={item} fields={pointFields} field={lines.key} {...lines.line(item, { work_id: item.value.work_id })} />
+            <PointProject item={item} fields={pointFields} projects={projectValues} locale={locale} />
           </div>
-          <ItemTools url={item.url} row={item.row} fields={pointFields} title="세부 항목" locale={locale} className="mt-1.5" />
+          <ItemTools
+            url={item.url}
+            row={item.row}
+            fields={pointFields}
+            title="세부 항목"
+            locale={locale}
+            pencil={false}
+            move={group}
+            className="mt-1.5"
+          />
         </li>
       );
     }
@@ -408,8 +453,11 @@ export function WorkList({ works, points, projects, bodies, pointFields, locale:
     );
   };
 
+  const visibleWorks = workItems.filter((w) => !w.removed);
+
   return workItems.map((work) => {
     const workPoints = work.pending ? [] : pointItems.filter((p) => str(p.value.work_id) === str(work.value.id));
+    const visiblePoints = workPoints.filter((p) => !p.removed);
     const company = <Text item={work} fields={fields} field={localizedKey('company', locale)} />;
     return (
       <div key={work.url} className={cn(ROW, removedClass(work))}>
@@ -433,9 +481,20 @@ export function WorkList({ works, points, projects, bodies, pointFields, locale:
                 <Text item={work} fields={fields} field={localizedKey('title', locale)} />
               </h4>
             </div>
-            <ItemTools url={work.url} row={work.row} fields={fields} title="경력" locale={locale} className="mt-2" />
+            <ItemTools
+              url={work.url}
+              row={work.row}
+              fields={fields}
+              title="경력"
+              locale={locale}
+              pencil={false}
+              move={visibleWorks}
+              className="mt-2"
+            />
           </div>
-          {workPoints.length > 0 && <ul className={cn(BODY, !session.chrome && 'mt-0.5 space-y-0.5')}>{workPoints.map(point)}</ul>}
+          {workPoints.length > 0 && (
+            <ul className={cn(BODY, !session.chrome && 'mt-0.5 space-y-0.5')}>{workPoints.map((p) => point(p, visiblePoints))}</ul>
+          )}
           {session.chrome && !work.pending && (
             <AddLine onClick={() => lines.add({ work_id: work.value.id }, workPoints.at(-1))}>+ 항목 추가</AddLine>
           )}
@@ -481,7 +540,7 @@ export function EducationList({ rows, awards, awardFields, locale: pageLocale }:
     );
   };
 
-  const award = (item: ListItem) => {
+  const award = (item: ListItem, group: ListItem[]) => {
     if (!session.chrome) {
       return (
         <li key={item.url}>
@@ -496,13 +555,25 @@ export function EducationList({ rows, awards, awardFields, locale: pageLocale }:
             {text.award} · {str(item.value[lines.key])}
           </Text>
         </div>
-        <ItemTools url={item.url} row={item.row} fields={awardFields} title="수상" locale={locale} className="mt-1.5" />
+        <ItemTools
+          url={item.url}
+          row={item.row}
+          fields={awardFields}
+          title="수상"
+          locale={locale}
+          pencil={false}
+          move={group}
+          className="mt-1.5"
+        />
       </li>
     );
   };
 
+  const visibleItems = items.filter((i) => !i.removed);
+
   return items.map((item) => {
     const itemAwards = item.pending ? [] : awardItems.filter((a) => str(a.value.education_id) === str(item.value.id));
+    const visibleAwards = itemAwards.filter((a) => !a.removed);
     return (
       <div key={item.url} className={cn(ROW, removedClass(item))}>
         <Period item={item} fields={fields} start="start_date" end="end_date" locale={locale} />
@@ -516,11 +587,20 @@ export function EducationList({ rows, awards, awardFields, locale: pageLocale }:
                 <Text item={item} fields={fields} field={localizedKey('degree', locale)} />
               </div>
             </div>
-            <ItemTools url={item.url} row={item.row} fields={fields} title="학력" locale={locale} className="mt-2" />
+            <ItemTools
+              url={item.url}
+              row={item.row}
+              fields={fields}
+              title="학력"
+              locale={locale}
+              pencil={false}
+              move={visibleItems}
+              className="mt-2"
+            />
           </div>
           <div className={BODY}>
             {gpa(item)}
-            {itemAwards.length > 0 && <ul>{itemAwards.map(award)}</ul>}
+            {itemAwards.length > 0 && <ul>{itemAwards.map((a) => award(a, visibleAwards))}</ul>}
             {session.chrome && !item.pending && (
               <AddLine onClick={() => lines.add({ education_id: item.value.id }, itemAwards.at(-1))}>수상 추가</AddLine>
             )}
@@ -580,7 +660,16 @@ export function CertificationSection({ rows, locale: pageLocale, children }: Opt
                 )}
               </div>
             </div>
-            <ItemTools url={item.url} row={item.row} fields={fields} title="자격증" locale={locale} className="mt-2" />
+            <ItemTools
+              url={item.url}
+              row={item.row}
+              fields={fields}
+              title="자격증"
+              locale={locale}
+              pencil={false}
+              move={items.filter((i) => !i.removed)}
+              className="mt-2"
+            />
           </div>
         </div>
       ))}
@@ -635,7 +724,16 @@ export function LanguageSection({ rows, locale: pageLocale, children }: Optional
             <div className="min-w-0 flex-1 text-sm/6">
               <LanguageLevelText item={item} fields={fields} locale={locale} />
             </div>
-            <ItemTools url={item.url} row={item.row} fields={fields} title="언어" locale={locale} className="mt-2" />
+            <ItemTools
+              url={item.url}
+              row={item.row}
+              fields={fields}
+              title="언어"
+              locale={locale}
+              pencil={false}
+              move={items.filter((i) => !i.removed)}
+              className="mt-2"
+            />
           </div>
         </div>
       ))}
