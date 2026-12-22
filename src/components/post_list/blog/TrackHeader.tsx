@@ -1,4 +1,5 @@
 import { Layers } from 'lucide-react';
+import OptimizedImage from '@/components/common/OptimizedImage';
 
 interface Props {
   trackName: string;
@@ -12,7 +13,7 @@ export default function TrackHeader({ trackName, description, thumbnailUrl, post
     <section className="mx-auto mt-12 w-full max-w-[840px] px-5">
       <div className="relative h-[360px] md:h-[420px] rounded-2xl overflow-hidden bg-secondary">
         {thumbnailUrl ? (
-          <img src={thumbnailUrl} alt={trackName} className="absolute inset-0 w-full h-full object-cover" />
+          <OptimizedImage src={thumbnailUrl} alt={trackName} fill priority sizes="(max-width: 840px) 100vw, 840px" className="object-cover" />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">
             <Layers className="w-24 h-24 text-muted-foreground/40" />

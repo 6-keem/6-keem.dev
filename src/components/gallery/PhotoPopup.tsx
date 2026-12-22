@@ -1,5 +1,8 @@
 import { Photo } from "@/config/types";
 import { useState, useEffect, useRef } from "react";
+import Image, { getImageProps } from "next/image";
+import { takeFallback } from "@/components/common/OptimizedImage";
+import { canOptimize } from "@/lib/image";
 import { XIcon } from "lucide-react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useSiteLocale } from "@/hooks/useSiteLocale";
@@ -45,18 +48,31 @@ export const PhotoPopup = ({
         .filter(Boolean)
         .join(" · ");
 
+    // The viewer shows a 1920px optimized copy, not the original. If that fails
+    // the original is used, but only a few times per page (see takeFallback).
+    const [failed, setFailed] = useState(false);
+    const unoptimized = failed || !canOptimize(photo.thumbnail);
+    const viewerProps = { src: photo.thumbnail, alt: "", width: 1920, height: 1280, unoptimized };
+
     useEffect(() => {
-        const img = new Image();
-        img.onload = () => {
+        const img = new window.Image();
+        const done = () => {
             setImageLoaded(true);
             setTimeout(() => setIsOpening(false), 50);
         };
-        img.src = photo.thumbnail;
+        img.onload = done;
+        img.onerror = () => {
+            if (!unoptimized && takeFallback()) setFailed(true);
+            else done();
+        };
+        img.src = getImageProps(viewerProps).props.src;
 
         return () => {
             img.onload = null;
+            img.onerror = null;
         };
-    }, [photo.thumbnail]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [photo.thumbnail, unoptimized]);
 
     const handleClose = () => {
         setIsClosing(true);
@@ -105,9 +121,8 @@ export const PhotoPopup = ({
             >
                 {imageLoaded && (
                     <div className="min-h-0 overflow-auto">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                            src={photo.thumbnail}
+                        <Image
+                            {...viewerProps}
                             alt={label}
                             draggable={false}
                             className="block h-auto w-auto max-h-dvh max-w-full object-contain md:max-h-none md:w-full"

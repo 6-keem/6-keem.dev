@@ -45,6 +45,8 @@ export async function POST(req: Request) {
     const arrayBuffer = await file.arrayBuffer();
     const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, arrayBuffer, {
       contentType: file.type,
+      // File names are unique, so browsers and the optimizer can keep a copy for a year.
+      cacheControl: '31536000',
       upsert: false,
     });
 
