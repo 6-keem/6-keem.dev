@@ -26,7 +26,7 @@ export type ResumeWork = Item &
   };
 export type ResumeEducation = Item & Localized<'school' | 'degree'> & { start_date: string; end_date: string | null; gpa: string | null };
 export type ResumeAward = Item & Localized<'text'> & { education_id: number };
-export type ResumeCertification = Item & Localized<'name' | 'issuer'> & { issued_date: string };
+export type ResumeCertification = Item & Localized<'name' | 'issuer'> & { issued_date: string; score: string | null };
 export type ResumeLanguage = Item & Localized<'name' | 'level'>;
 export type ResumeSocial = Item & { name: string; url: string; icon: string };
 export type ResumeSkill = Item & { name: string; badge_url: string; line: number };

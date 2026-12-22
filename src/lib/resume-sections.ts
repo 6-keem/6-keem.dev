@@ -76,6 +76,7 @@ export const RESUME_SECTIONS = {
       { name: 'name', label: '자격증 이름', localized: true },
       { name: 'issuer', label: '발급 기관', localized: true },
       { name: 'issued_date', label: '취득일 (예: 2025.06)', required: true },
+      { name: 'score', label: '점수 (예: N1 165/180)', maxLength: 40 },
       sortOrder,
     ],
   },
