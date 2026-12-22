@@ -15,6 +15,7 @@ export interface FieldDef {
   required?: boolean;
   kind?: 'text' | 'textarea' | 'number' | 'date';
   rows?: number; // textarea height, default 5
+  maxLength?: number; // longest accepted text (after trimming)
   options?: { value: string; label: string }[];
   // Set once when the item is created (e.g. an uploaded file's path): forms
   // show it but never edit it, and updates leave it as it is.
@@ -80,6 +81,10 @@ export function validateFields(input: Record<string, unknown>, fields: FieldDef[
     if (!raw) {
       if (f.required) errors.push(f.label);
       values[f.name] = f.kind === 'number' ? 0 : null;
+      continue;
+    }
+    if (f.maxLength && raw.length > f.maxLength) {
+      errors.push(f.label);
       continue;
     }
     if (f.options && !f.options.some((o) => o.value === raw)) {

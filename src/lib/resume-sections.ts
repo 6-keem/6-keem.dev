@@ -22,6 +22,17 @@ export const PROFILE_FIELDS: FieldDef[] = [
   { name: 'email', label: '이메일' },
 ];
 
+// Language levels (LinkedIn's five): `resume_language.proficiency` holds the key.
+export const LANGUAGE_LEVELS = {
+  elementary: { ko: '초급', en: 'Beginner', jp: '初級' },
+  limited_working: { ko: '중급', en: 'Intermediate', jp: '中級' },
+  professional_working: { ko: '상급', en: 'Advanced', jp: '上級' },
+  full_professional: { ko: '원어민 수준', en: 'Near-native', jp: 'ネイティブレベル' },
+  native_bilingual: { ko: '원어민', en: 'Native', jp: 'ネイティブ' },
+} as const satisfies Record<string, Record<'ko' | 'en' | 'jp', string>>;
+
+export type LanguageLevel = keyof typeof LANGUAGE_LEVELS;
+
 export const RESUME_SECTIONS = {
   work: {
     table: 'resume_work',
@@ -76,13 +87,23 @@ export const RESUME_SECTIONS = {
       { name: 'name', label: '자격증 이름', localized: true },
       { name: 'issuer', label: '발급 기관', localized: true },
       { name: 'issued_date', label: '취득일 (예: 2025.06)', required: true },
+      { name: 'score', label: '점수 (예: N1 165/180)', maxLength: 40 },
       sortOrder,
     ],
   },
   language: {
     table: 'resume_language',
     labelKey: 'name_ko',
-    fields: [{ name: 'name', label: '언어', localized: true }, { name: 'level', label: '수준', localized: true }, sortOrder],
+    fields: [
+      { name: 'name', label: '언어', localized: true },
+      {
+        name: 'proficiency',
+        label: '수준',
+        required: true,
+        options: Object.entries(LANGUAGE_LEVELS).map(([value, l]) => ({ value, label: l.ko })),
+      },
+      sortOrder,
+    ],
   },
   social: {
     table: 'resume_social',

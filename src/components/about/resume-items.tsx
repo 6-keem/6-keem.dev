@@ -11,7 +11,7 @@ import type { Locale } from '@/config/types';
 import { LOCALES, localizedKey, toFormValues, type FieldDef } from '@/lib/admin-fields';
 import type { ProjectRow } from '@/lib/project';
 import { month, presentLang, toProject } from '@/lib/project-view';
-import { PROFILE_FIELDS, PROFILE_URL, RESUME_SECTIONS, SKILL_GROUPS } from '@/lib/resume-sections';
+import { LANGUAGE_LEVELS, PROFILE_FIELDS, PROFILE_URL, RESUME_SECTIONS, SKILL_GROUPS } from '@/lib/resume-sections';
 import type {
   ResumeAward,
   ResumeCertification,
@@ -24,7 +24,7 @@ import type {
   ResumeWorkPoint,
 } from '@/lib/resume';
 import { cn } from '@/lib/utils';
-import AddItemSheet from '@/components/admin/AddItemSheet';
+import AddItemDialog from '@/components/admin/AddItemDialog';
 import { openField, useEditSession } from '@/components/admin/edit-session';
 import EditableText, { isComposing } from '@/components/admin/EditableText';
 import { bySortOrder, ItemTools, RemoveButton, useItems, type ListItem } from '@/components/admin/item-tools';
@@ -35,6 +35,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import * as D from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const RESUME_URL = '/api/admin/resume';
 const PROJECTS_URL = '/api/admin/projects';
@@ -570,8 +571,13 @@ export function CertificationSection({ rows, locale: pageLocale, children }: Opt
               <h3 className={TITLE}>
                 <Text item={item} fields={fields} field={localizedKey('name', locale)} />
               </h3>
-              <div className={BODY}>
+              <div className={cn(BODY, 'flex flex-wrap items-baseline gap-x-2')}>
                 <Text item={item} fields={fields} field={localizedKey('issuer', locale)} />
+                {(session.chrome || str(item.value.score)) && (
+                  <span className={cn('tabular-nums', !session.chrome && "before:mr-2 before:content-['·']")}>
+                    <Text item={item} fields={fields} field="score" placeholder="점수 추가" />
+                  </span>
+                )}
               </div>
             </div>
             <ItemTools url={item.url} row={item.row} fields={fields} title="자격증" locale={locale} className="mt-2" />
@@ -580,6 +586,35 @@ export function CertificationSection({ rows, locale: pageLocale, children }: Opt
       ))}
       {children}
     </Section>
+  );
+}
+
+// The level of a language in the page's language. In edit mode it is a dropdown
+// (the choice is staged in the edit session like any other edit).
+function LanguageLevelText({ item, fields, locale }: { item: ListItem; fields: FieldDef[]; locale: Locale }) {
+  const session = useEditSession();
+  const key = str(item.value.proficiency);
+  const label = Object.hasOwn(LANGUAGE_LEVELS, key) ? LANGUAGE_LEVELS[key as keyof typeof LANGUAGE_LEVELS][locale] : '';
+  if (!session.chrome) return label;
+  return (
+    <Select value={key} onValueChange={(v) => session.setField(item.url, fields, item.row, 'proficiency', v)}>
+      <SelectTrigger
+        aria-label="수준"
+        className={cn(
+          '-mx-2 h-8 w-auto max-w-full gap-2 rounded-sm border-0 bg-transparent px-2 text-sm/6 shadow-none hover:bg-secondary',
+          item.value.proficiency !== item.row.proficiency && 'ring-1 ring-amber-500'
+        )}
+      >
+        <SelectValue placeholder="수준" />
+      </SelectTrigger>
+      <SelectContent>
+        {Object.entries(LANGUAGE_LEVELS).map(([value, l]) => (
+          <SelectItem key={value} value={value}>
+            {l[locale]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -598,7 +633,7 @@ export function LanguageSection({ rows, locale: pageLocale, children }: Optional
           </div>
           <div className={cn(CONTENT, ITEM)}>
             <div className="min-w-0 flex-1 text-sm/6">
-              <Text item={item} fields={fields} field={localizedKey('level', locale)} />
+              <LanguageLevelText item={item} fields={fields} locale={locale} />
             </div>
             <ItemTools url={item.url} row={item.row} fields={fields} title="언어" locale={locale} className="mt-2" />
           </div>
@@ -638,7 +673,7 @@ export function SkillList({ rows, locale: pageLocale }: { rows: ResumeSkill[]; l
                   </span>
                 );
               })}
-              <AddItemSheet
+              <AddItemDialog
                 endpoint={endpoint}
                 fields={fields}
                 name="기술 스택"
