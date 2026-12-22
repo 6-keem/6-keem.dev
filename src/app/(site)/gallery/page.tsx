@@ -1,5 +1,5 @@
 import { Gallery } from "@/components/gallery/Gallery";
-import { baseDomain, blogDesc, blogName } from "@/config/const";
+import { baseDomain, blogDesc, blogName, defaultShareImage } from "@/config/const";
 import GalleryAdmin from "@/components/gallery/GalleryAdmin";
 import { checkPermission } from "@/lib/auth";
 import { EditSessionProvider } from "@/components/admin/edit-session";
@@ -15,11 +15,13 @@ export async function generateMetadata(): Promise<Metadata> {
         description: blogDesc,
         alternates: { canonical: url },
         openGraph: {
+            images: [defaultShareImage],
             title,
             description: blogDesc,
             url,
         },
         twitter: {
+            images: [defaultShareImage],
             title,
             description: blogDesc,
         },

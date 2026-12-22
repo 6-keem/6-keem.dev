@@ -1,4 +1,4 @@
-import { baseDomain } from "@/config/const";
+import { baseDomain, defaultShareImage } from "@/config/const";
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -10,10 +10,12 @@ export async function generateMetadata(): Promise<Metadata> {
         title,
         alternates: { canonical: url },
         openGraph: {
+            images: [defaultShareImage],
             title,
             url,
         },
         twitter: {
+            images: [defaultShareImage],
             title,
         },
     };

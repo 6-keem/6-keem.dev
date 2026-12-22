@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import AdminActions from '@/components/admin/AdminActions';
 import PostListPage from '@/components/post_list/PostListPage';
-import { baseDomain, blogDesc, blogName } from '@/config/const';
+import { baseDomain, blogDesc, blogName, defaultShareImage } from '@/config/const';
 
 type SearchParams = Promise<{ page?: string }>;
 
@@ -29,11 +29,13 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
     description: blogDesc,
     alternates: { canonical: url },
     openGraph: {
+      images: [defaultShareImage],
       title,
       description: blogDesc,
       url,
     },
     twitter: {
+      images: [defaultShareImage],
       title,
       description: blogDesc,
     },
