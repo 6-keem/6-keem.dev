@@ -3,9 +3,9 @@
 import { useState } from "react";
 
 import { Button } from "../ui/button";
-import { useToast } from "../ui/use-toast";
+import { toast } from "sonner";
 import useWatchTimeout from "@/hooks/useWatchTimeout";
-import { Check, Copy, Link, XCircle } from "lucide-react";
+import { Check, Copy, Link } from "lucide-react";
 
 interface ButtonProps {
     size?: number;
@@ -24,39 +24,21 @@ const CopyLinkButton = ({
     icon = "copy",
     label = "Copy",
 }: ButtonProps) => {
-    const { toast } = useToast();
     const [copied, setCopied] = useState(false);
 
     useWatchTimeout(copied, 3000, () => {
         setCopied(false);
     });
 
-    const SuccessToastTitle = (
-        <div className="flex items-center gap-3">
-            <Check size={16} /> Successfully Copied
-        </div>
-    );
-
-    const successToast = () => toast({ title: SuccessToastTitle });
-
-    const FailToastTitle = (
-        <div className="flex items-center gap-3">
-            <XCircle size={16} /> Copy Failed
-        </div>
-    );
-
-    const failToast = () =>
-        toast({ title: FailToastTitle, variant: "destructive" });
-
     const handleCopy = async () => {
         const copyUrl = url ? url : window.document.location.href;
         try {
             await navigator.clipboard.writeText(copyUrl);
             setCopied(true);
-            successToast();
+            toast.success("Successfully Copied");
         } catch (e) {
             console.error(e);
-            failToast();
+            toast.error("Copy Failed");
         }
     };
 
