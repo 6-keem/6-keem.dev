@@ -87,6 +87,8 @@ type ToolsProps = {
 export function ItemTools({ url, row, fields, title, locale, removable = true, label, className }: ToolsProps) {
   const session = useEditSession();
   const [open, setOpen] = useState(false);
+  // Language tab the sheet opens on.
+  const [start, setStart] = useState(locale);
   if (!session.chrome) return null;
 
   const removed = session.isRemoved(url);
@@ -99,7 +101,16 @@ export function ItemTools({ url, row, fields, title, locale, removable = true, l
     <span className={cn('relative inline-flex shrink-0 items-center gap-1 print:hidden', className)}>
       {label !== undefined &&
         (editable ? (
-          <button type="button" data-edit={url} aria-label={`${title} 수정`} className="hover:underline" onClick={() => setOpen(true)}>
+          <button
+            type="button"
+            data-edit={url}
+            aria-label={`${title} 수정`}
+            className="hover:underline"
+            onClick={() => {
+              setStart(locale);
+              setOpen(true);
+            }}
+          >
             {label}
           </button>
         ) : (
@@ -116,22 +127,30 @@ export function ItemTools({ url, row, fields, title, locale, removable = true, l
               'absolute right-full size-4 opacity-0 [&_svg]:size-3 focus-visible:opacity-100 group-focus-within/item:opacity-100 group-hover/item:opacity-100'
           )}
           aria-label={`${title} 수정`}
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setStart(locale);
+            setOpen(true);
+          }}
         >
           <Pencil className="size-3" />
         </Button>
       )}
       {removable && <RemoveButton label={title} removed={removed} onClick={() => session.setRemoved(url, !removed)} />}
       {missing.length > 0 && (
-        // Out of the flow (after the x), so it never moves the item.
-        <span
-          role="img"
-          aria-label={`빈 칸: ${missingCodes}`}
-          title={`빈 칸: ${missingCodes}`}
-          className="absolute left-full top-1/2 grid size-4 -translate-y-1/2 place-items-center"
+        // Out of the flow (after the x), so it never moves the item. The
+        // button is 16px with a 28px hit area; the dot inside is 6px.
+        <button
+          type="button"
+          aria-label={`빈 칸: ${missingCodes} — 수정`}
+          title={`빈 칸: ${missingCodes} — 수정`}
+          className="absolute left-full top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded-full outline-none after:absolute after:-inset-1.5 after:rounded-full focus-visible:ring-1 focus-visible:ring-ring"
+          onClick={() => {
+            setStart(missing[0]);
+            setOpen(true);
+          }}
         >
           <span className="size-1.5 rounded-full bg-red-500" />
-        </span>
+        </button>
       )}
       {open && (
         <ItemSheet
@@ -139,7 +158,7 @@ export function ItemTools({ url, row, fields, title, locale, removable = true, l
           onOpenChange={setOpen}
           title={`${title} 수정`}
           fields={fields}
-          locale={locale}
+          locale={start}
           initial={session.read(url, row)}
           submitLabel="적용"
           onSubmit={(values) => {
