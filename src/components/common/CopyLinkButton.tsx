@@ -5,13 +5,15 @@ import { useState } from "react";
 import { Button } from "../ui/button";
 import { useToast } from "../ui/use-toast";
 import useWatchTimeout from "@/hooks/useWatchTimeout";
-import { Check, Copy, XCircle } from "lucide-react";
+import { Check, Copy, Link, XCircle } from "lucide-react";
 
 interface ButtonProps {
     size?: number;
     className?: string;
     url?: string;
     variant?: "outline" | "default";
+    icon?: "copy" | "link";
+    label?: string;
 }
 
 const CopyLinkButton = ({
@@ -19,6 +21,8 @@ const CopyLinkButton = ({
     className,
     url,
     variant = "outline",
+    icon = "copy",
+    label = "Copy",
 }: ButtonProps) => {
     const { toast } = useToast();
     const [copied, setCopied] = useState(false);
@@ -63,8 +67,8 @@ const CopyLinkButton = ({
             onClick={handleCopy}
             className={className}
         >
-            <span className="sr-only">Copy</span>
-            {copied ? <Check size={size} /> : <Copy size={size} />}
+            <span className="sr-only">{label}</span>
+            {copied ? <Check size={size} /> : icon === "link" ? <Link size={size} /> : <Copy size={size} />}
         </Button>
     );
 };

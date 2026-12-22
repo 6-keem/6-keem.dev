@@ -3,12 +3,14 @@
 import { Post } from '@/config/types';
 import Image from 'next/image';
 import Link from 'next/link';
+import CopyLinkButton from '@/components/common/CopyLinkButton';
 
 interface Props {
   post: Post;
+  url: string;
 }
 
-export const PostHeader = ({ post }: Props) => {
+export const PostHeader = ({ post, url }: Props) => {
   return (
     <header className="my-14 text-center space-y-8">
       <div className="flex flex-wrap justify-center items-center gap-2">
@@ -24,6 +26,14 @@ export const PostHeader = ({ post }: Props) => {
           {post.category}
         </Link>
         <span className="text-sm font-medium text-muted-foreground bg-secondary rounded-md px-2.5 py-1">{post.date.toString()}</span>
+        <CopyLinkButton
+          variant="outline"
+          icon="link"
+          label="Copy link"
+          size={14}
+          url={url}
+          className="h-7 w-7 border-0 shadow-none bg-secondary text-muted-foreground hover:bg-secondary/80"
+        />
       </div>
       <h1 className="my-4 text-foreground font-medium text-5xl leading-[1.2]">{post.title}</h1>
       <div className="text-lg text-foreground">{post.description}</div>
