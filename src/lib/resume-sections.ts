@@ -24,11 +24,11 @@ export const PROFILE_FIELDS: FieldDef[] = [
 
 // Language levels (LinkedIn's five): `resume_language.proficiency` holds the key.
 export const LANGUAGE_LEVELS = {
-  elementary: { en: 'Elementary proficiency', ko: '초급', jp: '初級' },
-  limited_working: { en: 'Limited working proficiency', ko: '중급(업무상 의사소통 가능)', jp: '限定的なビジネス能力' },
-  professional_working: { en: 'Professional working proficiency', ko: '상급', jp: 'ビジネス上級' },
-  full_professional: { en: 'Full professional proficiency', ko: '고급(원어민 수준)', jp: '堪能' },
-  native_bilingual: { en: 'Native or bilingual proficiency', ko: '원어민 수준', jp: 'ネイティブまたはバイリンガル' },
+  elementary: { ko: '초급', en: 'Beginner', jp: '初級' },
+  limited_working: { ko: '중급', en: 'Intermediate', jp: '中級' },
+  professional_working: { ko: '상급', en: 'Advanced', jp: '上級' },
+  full_professional: { ko: '원어민 수준', en: 'Near-native', jp: 'ネイティブレベル' },
+  native_bilingual: { ko: '원어민', en: 'Native', jp: 'ネイティブ' },
 } as const satisfies Record<string, Record<'ko' | 'en' | 'jp', string>>;
 
 export type LanguageLevel = keyof typeof LANGUAGE_LEVELS;
