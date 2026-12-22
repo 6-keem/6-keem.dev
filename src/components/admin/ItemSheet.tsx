@@ -1,16 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -31,8 +23,6 @@ type Props = {
   // Resolves to true when the sheet may close.
   onSubmit: (values: Record<string, string>) => boolean | Promise<boolean>;
   submitLabel?: string;
-  // Centered dialog instead of a side sheet; closing with input asks first.
-  centered?: boolean;
 };
 
 const selectClass =
@@ -43,11 +33,11 @@ const description = 'KO · EN · JA 탭에서 모든 언어를 채워 주세요.
 // In the order the forms and validation use (KO, EN, JA).
 const TABS = LANGUAGES.toSorted((a, b) => LOCALES.indexOf(a.locale) - LOCALES.indexOf(b.locale));
 
-// Side sheet (or centered dialog) with every field of an item. Shared fields
+// Centered dialog with every field of an item; closing with changed input asks first. Shared fields
 // show once; the localized ones follow the language tabs, and what was typed in
 // one language stays when switching. Submitting stays disabled until every
 // required field is filled in, in every language.
-export default function ItemSheet({ open, onOpenChange, title, fields, locale, initial, onSubmit, submitLabel = '저장', centered }: Props) {
+export default function ItemSheet({ open, onOpenChange, title, fields, locale, initial, onSubmit, submitLabel = '저장' }: Props) {
   const [start] = useState(() => toFormValues(fields, initial));
   const [values, setValues] = useState(start);
   const [discarding, setDiscarding] = useState(false);
@@ -138,91 +128,57 @@ export default function ItemSheet({ open, onOpenChange, title, fields, locale, i
       })}
     </div>
   );
-  const errorText = errors.length > 0 && <p className="text-sm text-red-700 dark:text-red-300">입력 필요: {errors.join(', ').replaceAll('(JP)', '(JA)')}</p>;
+  const errorText = errors.length > 0 && (
+    <p className="text-sm text-red-700 dark:text-red-300">입력 필요: {errors.join(', ').replaceAll('(JP)', '(JA)')}</p>
+  );
   const submitText = busy ? '저장 중...' : submitLabel;
 
-  if (centered) {
-    return (
-      <>
-        <Dialog open={open} onOpenChange={(v) => !v && requestClose()}>
-          <DialogContent
-            className="flex max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-xl flex-col rounded-lg"
-            onOpenAutoFocus={() => {
-              opener.current = document.activeElement as HTMLElement | null;
-            }}
-            onCloseAutoFocus={(e) => {
-              e.preventDefault();
-              opener.current?.focus();
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle>{title}</DialogTitle>
-              <DialogDescription>{description}</DialogDescription>
-            </DialogHeader>
-            {tabs}
-            {fieldList('-mx-6 min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-1')}
-            {errorText}
-            <DialogFooter className="flex-row justify-end gap-2 space-x-0">
-              <Button variant="outline" onClick={requestClose} disabled={busy}>
-                취소
-              </Button>
-              <Button onClick={submit} disabled={busy || errors.length > 0}>
-                {submitText}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-        <Dialog open={discarding} onOpenChange={setDiscarding}>
-          <DialogContent className="max-w-sm">
-            <DialogHeader>
-              <DialogTitle>입력한 내용을 버릴까요?</DialogTitle>
-              <DialogDescription>저장하지 않은 입력이 사라집니다.</DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="flex-row justify-end gap-2 space-x-0">
-              <Button variant="outline" onClick={() => setDiscarding(false)}>
-                계속 입력
-              </Button>
-              <Button variant="destructive" onClick={() => onOpenChange(false)}>
-                버리기
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </>
-    );
-  }
-
   return (
-    <Sheet open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
-      <SheetContent
-        className="flex w-full flex-col sm:max-w-xl"
-        onOpenAutoFocus={() => {
-          opener.current = document.activeElement as HTMLElement | null;
-        }}
-        onCloseAutoFocus={(e) => {
-          e.preventDefault();
-          opener.current?.focus();
-        }}
-      >
-        <SheetHeader>
-          <SheetTitle>{title}</SheetTitle>
-          <SheetDescription>{description}</SheetDescription>
-        </SheetHeader>
-
-        {tabs}
-        {fieldList('-mx-6 flex-1 space-y-5 overflow-y-auto px-6 py-1')}
-
-        {errorText}
-
-        <SheetFooter className="gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-            취소
-          </Button>
-          <Button onClick={submit} disabled={busy || errors.length > 0}>
-            {submitText}
-          </Button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+    <>
+      <Dialog open={open} onOpenChange={(v) => !v && requestClose()}>
+        <DialogContent
+          className="flex max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-xl flex-col rounded-lg"
+          onOpenAutoFocus={() => {
+            opener.current = document.activeElement as HTMLElement | null;
+          }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            opener.current?.focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
+          </DialogHeader>
+          {tabs}
+          {fieldList('-mx-6 min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-1')}
+          {errorText}
+          <DialogFooter className="flex-row justify-end gap-2 space-x-0">
+            <Button variant="outline" onClick={requestClose} disabled={busy}>
+              취소
+            </Button>
+            <Button onClick={submit} disabled={busy || errors.length > 0}>
+              {submitText}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={discarding} onOpenChange={setDiscarding}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>입력한 내용을 버릴까요?</DialogTitle>
+            <DialogDescription>저장하지 않은 입력이 사라집니다.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-row justify-end gap-2 space-x-0">
+            <Button variant="outline" onClick={() => setDiscarding(false)}>
+              계속 입력
+            </Button>
+            <Button variant="destructive" onClick={() => onOpenChange(false)}>
+              버리기
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
