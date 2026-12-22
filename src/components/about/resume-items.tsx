@@ -570,8 +570,13 @@ export function CertificationSection({ rows, locale: pageLocale, children }: Opt
               <h3 className={TITLE}>
                 <Text item={item} fields={fields} field={localizedKey('name', locale)} />
               </h3>
-              <div className={BODY}>
+              <div className={cn(BODY, 'flex flex-wrap items-baseline gap-x-2')}>
                 <Text item={item} fields={fields} field={localizedKey('issuer', locale)} />
+                {(session.chrome || str(item.value.score)) && (
+                  <span className={cn('tabular-nums', !session.chrome && "before:mr-2 before:content-['·']")}>
+                    <Text item={item} fields={fields} field="score" placeholder="점수 추가" />
+                  </span>
+                )}
               </div>
             </div>
             <ItemTools url={item.url} row={item.row} fields={fields} title="자격증" locale={locale} className="mt-2" />
