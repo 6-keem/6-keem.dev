@@ -24,7 +24,7 @@ import type {
   ResumeWorkPoint,
 } from '@/lib/resume';
 import { cn } from '@/lib/utils';
-import AddItemSheet from '@/components/admin/AddItemSheet';
+import AddItemDialog from '@/components/admin/AddItemDialog';
 import { openField, useEditSession } from '@/components/admin/edit-session';
 import EditableText, { isComposing } from '@/components/admin/EditableText';
 import { bySortOrder, ItemTools, RemoveButton, useItems, type ListItem } from '@/components/admin/item-tools';
@@ -643,7 +643,7 @@ export function SkillList({ rows, locale: pageLocale }: { rows: ResumeSkill[]; l
                   </span>
                 );
               })}
-              <AddItemSheet
+              <AddItemDialog
                 endpoint={endpoint}
                 fields={fields}
                 name="기술 스택"
