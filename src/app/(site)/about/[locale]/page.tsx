@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getProjectRows, getProjectTrash, PROJECT_FIELDS } from '@/lib/project';
 import { toProject } from '@/lib/project-view';
 import { DATAS, type Locale } from '@/config/types';
-import { baseDomain } from '@/config/const';
+import { baseDomain, defaultShareImage } from '@/config/const';
 import { cn } from '@/lib/utils';
 import { ProjectBody } from '@/components/project-detail/project-body';
 import { checkPermission } from '@/lib/auth';
@@ -59,8 +59,8 @@ export async function generateMetadata({ params }: { params: Props }): Promise<M
         'x-default': `${baseDomain}/about/ko`,
       },
     },
-    openGraph: { title, description, url, type: 'profile', locale: HTML_LANG[locale] },
-    twitter: { title, description },
+    openGraph: { title, description, url, images: [defaultShareImage], type: 'profile', locale: HTML_LANG[locale] },
+    twitter: { title, description, images: [defaultShareImage] },
   };
 }
 
