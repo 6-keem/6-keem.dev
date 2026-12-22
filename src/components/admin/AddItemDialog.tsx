@@ -19,10 +19,10 @@ type Props = {
   className?: string;
 };
 
-// "Add" button (edit mode only) that opens a sheet for the fields of a new item
+// "Add" button (edit mode only) that opens a dialog for the fields of a new item
 // in the editing language and stages it in the edit session; it is sent on Save,
 // once the other languages are filled in too.
-export default function AddItemSheet({ endpoint, fields, name, label, initial = {}, className }: Props) {
+export default function AddItemDialog({ endpoint, fields, name, label, initial = {}, className }: Props) {
   const session = useEditSession();
   const [open, setOpen] = useState(false);
   const { locale } = session;
@@ -36,6 +36,7 @@ export default function AddItemSheet({ endpoint, fields, name, label, initial = 
       </Button>
       {open && (
         <ItemSheet
+          centered
           open
           onOpenChange={setOpen}
           title={title}

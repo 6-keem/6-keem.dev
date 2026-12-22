@@ -11,7 +11,7 @@ import { localeFields, type FieldDef } from '@/lib/admin-fields';
 import { adminRequest } from '@/lib/admin-client';
 import { cn } from '@/lib/utils';
 import { useEditSession } from './edit-session';
-import AddItemSheet from './AddItemSheet';
+import AddItemDialog from './AddItemDialog';
 import ItemSheet from './ItemSheet';
 
 type Row = Record<string, unknown>;
@@ -171,7 +171,7 @@ export function SectionTools({ title, endpoint, fields, labelKey, trash, initial
 
   return (
     <div className={cn('mt-2 flex flex-wrap gap-2 print:hidden', className)}>
-      <AddItemSheet
+      <AddItemDialog
         endpoint={endpoint}
         fields={fields}
         name={title}
