@@ -6,7 +6,7 @@ import { PostFooter } from '@/components/post_detail/PostFooter';
 import { PostHeader } from '@/components/post_detail/PostHeader';
 import { TocRegistrar } from '@/components/post_list/TocRegister';
 import { checkPermission } from '@/lib/auth';
-import { baseDomain, blogDesc, blogName } from '@/config/const';
+import { baseDomain, blogDesc, blogName, defaultShareImage } from '@/config/const';
 import { parseToc } from '@/lib/post';
 import {
   getPostDetail,
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: { params: Props }): Promise<M
   }
 
   const url = `${baseDomain}/blog/${encodeURIComponent(decodedCategory)}/${encodeURIComponent(decodedSlug)}`;
-  const images = post.thumbnail ? [post.thumbnail] : undefined;
+  const images = [post.thumbnail || defaultShareImage];
   const description = post.description || blogDesc;
   const title = `${post.title} | ${blogName}`;
 
@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: { params: Props }): Promise<M
       images,
     },
     twitter: {
-      card: images ? 'summary_large_image' : 'summary',
+      card: 'summary_large_image',
       title,
       description,
       images,

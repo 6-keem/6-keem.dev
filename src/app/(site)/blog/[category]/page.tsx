@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import PostListPage from '@/components/post_list/PostListPage';
-import { baseDomain, blogName } from '@/config/const';
+import { baseDomain, blogName, defaultShareImage } from '@/config/const';
 import { getCategoryList } from '@/lib/supabase-function';
 import AdminActions from '@/components/admin/AdminActions';
 
@@ -33,11 +33,13 @@ export async function generateMetadata({ params, searchParams }: { params: Props
     description,
     alternates: { canonical: url },
     openGraph: {
+      images: [defaultShareImage],
       title,
       description,
       url,
     },
     twitter: {
+      images: [defaultShareImage],
       title,
       description,
     },

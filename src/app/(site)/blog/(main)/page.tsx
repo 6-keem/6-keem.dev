@@ -1,6 +1,6 @@
 import AdminActions from '@/components/admin/AdminActions';
 import PostListPage from '@/components/post_list/PostListPage';
-import { baseDomain, blogDesc, blogName } from '@/config/const';
+import { baseDomain, blogDesc, blogName, defaultShareImage } from '@/config/const';
 import { Metadata } from 'next';
 
 const Blog = async () => {
@@ -21,11 +21,13 @@ export async function generateMetadata(): Promise<Metadata> {
     description: blogDesc,
     alternates: { canonical: url },
     openGraph: {
+      images: [defaultShareImage],
       title,
       description: blogDesc,
       url,
     },
     twitter: {
+      images: [defaultShareImage],
       title,
       description: blogDesc,
     },
