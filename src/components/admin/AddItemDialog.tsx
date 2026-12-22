@@ -36,7 +36,6 @@ export default function AddItemDialog({ endpoint, fields, name, label, initial =
       </Button>
       {open && (
         <ItemSheet
-          centered
           open
           onOpenChange={setOpen}
           title={title}

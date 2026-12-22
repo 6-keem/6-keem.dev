@@ -6,7 +6,7 @@ import { ChevronDown, ChevronUp, Pencil, RotateCcw, Trash2, Undo2, X } from 'luc
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { LANGUAGES } from '@/config/nav-text';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { Locale } from '@/config/types';
 import { missingLocales, type FieldDef } from '@/lib/admin-fields';
 import { adminRequest } from '@/lib/admin-client';
@@ -270,16 +270,16 @@ export function SectionTools({ title, endpoint, fields, labelKey, trash, initial
           <Trash2 /> 휴지통 ({trash.length})
         </Button>
       )}
-      <Sheet open={trashOpen} onOpenChange={setTrashOpen}>
-        <SheetContent className="flex w-full flex-col sm:max-w-md">
-          <SheetHeader>
-            <SheetTitle>{title} 휴지통</SheetTitle>
-            <SheetDescription>삭제한 항목을 바로 복구합니다.</SheetDescription>
-          </SheetHeader>
+      <Dialog open={trashOpen} onOpenChange={setTrashOpen}>
+        <DialogContent className="flex max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-md flex-col rounded-lg">
+          <DialogHeader>
+            <DialogTitle>{title} 휴지통</DialogTitle>
+            <DialogDescription>삭제한 항목을 바로 복구합니다.</DialogDescription>
+          </DialogHeader>
           {trash.length === 0 ? (
             <p className="text-sm text-muted-foreground">비어 있습니다.</p>
           ) : (
-            <ul className="-mx-6 flex-1 space-y-1 overflow-y-auto px-6">
+            <ul className="-mx-6 min-h-0 flex-1 space-y-1 overflow-y-auto px-6">
               {trash.map((row) => (
                 <li key={row.id} className="flex items-center justify-between gap-2 text-sm">
                   <span className="truncate">{String(row[labelKey] ?? `#${row.id}`)}</span>
@@ -290,8 +290,8 @@ export function SectionTools({ title, endpoint, fields, labelKey, trash, initial
               ))}
             </ul>
           )}
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
