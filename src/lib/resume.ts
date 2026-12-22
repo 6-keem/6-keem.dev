@@ -2,7 +2,7 @@ import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import type { Locale } from '@/config/types';
 import { PUBLIC_DATA_TAG, supabase, supabaseAdmin } from '@/lib/supabase';
-import { RESUME_SECTIONS, type LanguageLevel, type ResumeSection } from '@/lib/resume-sections';
+import { RESUME_SECTIONS, type EmploymentType, type LanguageLevel, type ResumeSection } from '@/lib/resume-sections';
 
 type Localized<K extends string> = { [P in `${K}_${Locale}`]: string };
 
@@ -21,6 +21,7 @@ export type ResumeWorkPoint = Item & Localized<'text'> & { work_id: number; proj
 export type ResumeWork = Item &
   Localized<'company' | 'title' | 'description'> & {
     link: string | null;
+    employment_type: EmploymentType | null;
     start_date: string;
     end_date: string | null;
   };

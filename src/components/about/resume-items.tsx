@@ -11,7 +11,7 @@ import type { Locale } from '@/config/types';
 import { LOCALES, localizedKey, toFormValues, type FieldDef } from '@/lib/admin-fields';
 import type { ProjectRow } from '@/lib/project';
 import { month, presentLang, toProject } from '@/lib/project-view';
-import { LANGUAGE_LEVELS, PROFILE_FIELDS, PROFILE_URL, RESUME_SECTIONS, SKILL_GROUPS } from '@/lib/resume-sections';
+import { EMPLOYMENT_TYPES, LANGUAGE_LEVELS, PROFILE_FIELDS, PROFILE_URL, RESUME_SECTIONS, SKILL_GROUPS } from '@/lib/resume-sections';
 import type {
   ResumeAward,
   ResumeCertification,
@@ -479,6 +479,7 @@ export function WorkList({ works, points, projects, bodies, pointFields, locale:
               </div>
               <h4 className={cn('text-sm/[22px] font-semibold', session.chrome ? 'mt-2' : 'mt-3')}>
                 <Text item={work} fields={fields} field={localizedKey('title', locale)} />
+                <EmploymentTypeText item={work} fields={fields} locale={locale} />
               </h4>
             </div>
             <ItemTools
@@ -675,6 +676,42 @@ export function CertificationSection({ rows, locale: pageLocale, children }: Opt
       ))}
       {children}
     </Section>
+  );
+}
+
+// The employment type of a work entry in the page's language, quiet after the
+// role. Empty shows nothing. In edit mode it is a dropdown (staged like any edit).
+const NO_TYPE = '__none';
+function EmploymentTypeText({ item, fields, locale }: { item: ListItem; fields: FieldDef[]; locale: Locale }) {
+  const session = useEditSession();
+  const key = str(item.value.employment_type);
+  const label = Object.hasOwn(EMPLOYMENT_TYPES, key) ? EMPLOYMENT_TYPES[key as keyof typeof EMPLOYMENT_TYPES][locale] : '';
+  if (!session.chrome) {
+    return label ? <span className="font-normal text-muted-foreground"> · {label}</span> : null;
+  }
+  return (
+    <Select
+      value={key || NO_TYPE}
+      onValueChange={(v) => session.setField(item.url, fields, item.row, 'employment_type', v === NO_TYPE ? '' : v)}
+    >
+      <SelectTrigger
+        aria-label="고용 형태"
+        className={cn(
+          'ml-1 inline-flex h-8 w-auto max-w-full gap-2 rounded-sm border-0 bg-transparent px-2 text-sm/6 font-normal text-muted-foreground shadow-none hover:bg-secondary',
+          str(item.value.employment_type) !== str(item.row.employment_type) && 'ring-1 ring-amber-500'
+        )}
+      >
+        <SelectValue placeholder="고용 형태" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={NO_TYPE}>없음</SelectItem>
+        {Object.entries(EMPLOYMENT_TYPES).map(([value, l]) => (
+          <SelectItem key={value} value={value}>
+            {l[locale]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

@@ -33,6 +33,17 @@ export const LANGUAGE_LEVELS = {
 
 export type LanguageLevel = keyof typeof LANGUAGE_LEVELS;
 
+// Employment types of a work entry: `resume_work.employment_type` holds the key.
+export const EMPLOYMENT_TYPES = {
+  full_time: { ko: '정규직', en: 'Full-time', jp: '正社員' },
+  contract: { ko: '계약직', en: 'Contract', jp: '契約社員' },
+  internship: { ko: '인턴', en: 'Internship', jp: 'インターン' },
+  part_time: { ko: '아르바이트', en: 'Part-time', jp: 'アルバイト' },
+  freelance: { ko: '프리랜서', en: 'Freelance', jp: 'フリーランス' },
+} as const satisfies Record<string, Record<'ko' | 'en' | 'jp', string>>;
+
+export type EmploymentType = keyof typeof EMPLOYMENT_TYPES;
+
 export const RESUME_SECTIONS = {
   work: {
     table: 'resume_work',
@@ -42,6 +53,7 @@ export const RESUME_SECTIONS = {
       { name: 'title', label: '직무', localized: true },
       { name: 'description', label: '설명', localized: true },
       { name: 'link', label: '링크' },
+      { name: 'employment_type', label: '고용 형태', options: Object.entries(EMPLOYMENT_TYPES).map(([value, l]) => ({ value, label: l.ko })) },
       { name: 'start_date', label: '시작 (예: 2025.06)', required: true },
       { name: 'end_date', label: '종료 (비우면 Present)' },
       sortOrder,
