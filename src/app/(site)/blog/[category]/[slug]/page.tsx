@@ -76,7 +76,10 @@ const PostDetail = async ({ params }: { params: Props }) => {
     <div className="prose break-keep wrap-break-word mx-auto w-full px-5 dark:prose-invert sm:px-6 max-w-[750px]">
       <TocRegistrar toc={toc} />
       <div className=" mx-auto w-full">
-        <PostHeader post={currentPost} />
+        <PostHeader
+          post={currentPost}
+          url={`${baseDomain}/blog/${encodeURIComponent(category)}/${encodeURIComponent(slug)}`}
+        />
         <article className="relative">
           <PostBody currentPost={currentPost} />
         </article>
