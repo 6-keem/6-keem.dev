@@ -35,10 +35,10 @@ const CopyLinkButton = ({
         try {
             await navigator.clipboard.writeText(copyUrl);
             setCopied(true);
-            toast.success("Successfully Copied");
+            toast.success("링크를 복사했어요");
         } catch (e) {
             console.error(e);
-            toast.error("Copy Failed");
+            toast.error("링크를 복사하지 못했어요");
         }
     };
 

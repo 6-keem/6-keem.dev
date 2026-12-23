@@ -6,7 +6,7 @@ import { baseDomain, blogDesc, blogName } from '@/config/const';
 import { SessionProvider } from 'next-auth/react';
 import { TocProvider } from '@/components/provider/TocProvider';
 import ScrollTopOnNavFlag from '@/components/common/ScrollTopOnNavFlag';
-import { Toaster as SonnerToaster } from 'sonner';
+import { Toaster as SonnerToaster } from '@/components/ui/sonner';
 
 export async function generateMetadata(): Promise<Metadata> {
   const title = blogName;
@@ -41,7 +41,7 @@ export default function RootLayout({
               <SessionProvider>
                 <ScrollTopOnNavFlag />
                 {children}
-                <SonnerToaster richColors position="top-center" />
+                <SonnerToaster position="top-center" />
               </SessionProvider>
             </ScrollProvider>
           </TocProvider>
