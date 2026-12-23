@@ -84,6 +84,8 @@ const LABEL = 'w-42 flex-none text-[13px] leading-6 tabular-nums text-muted-fore
 const CONTENT = 'min-w-0 flex-[1_1_260px]';
 // Edit mode: an item's fields with its x on the right.
 const ITEM = 'group/item flex items-start gap-6';
+// A short value ("N1") opens into a box wide enough to type a longer one; never wider than its column.
+const FIELD = 'not-[[role=button]]:min-w-64';
 const TITLE = 'text-base font-semibold';
 const BODY = 'text-sm leading-[22px] text-muted-foreground';
 const DOTS = 'flex flex-wrap gap-x-2 gap-y-0.5 text-sm leading-6 text-muted-foreground';
@@ -656,11 +658,11 @@ export function CertificationSection({ rows, locale: pageLocale, children }: Opt
                 <h3 className={TITLE}>
                   <Text item={item} fields={fields} field={localizedKey('name', locale)} />
                 </h3>
-                <div className={cn(BODY, 'flex flex-wrap items-baseline gap-x-2')}>
-                  <Text item={item} fields={fields} field={localizedKey('issuer', locale)} />
+                <div className={cn(BODY, 'flex flex-wrap items-baseline gap-x-2 break-words')}>
+                  <Text item={item} fields={fields} field={localizedKey('issuer', locale)} className={FIELD} />
                   {(session.chrome || str(item.value.score)) && (
                     <span className={cn('tabular-nums', !session.chrome && "before:mr-2 before:content-['·']")}>
-                      <Text item={item} fields={fields} field="score" placeholder="점수 추가" />
+                      <Text item={item} fields={fields} field="score" placeholder="점수 추가" className={FIELD} />
                     </span>
                   )}
                 </div>
