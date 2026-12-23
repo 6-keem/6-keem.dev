@@ -70,7 +70,7 @@ const TocContent = ({ toc, navTopMargin }: Props) => {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.2 }}
-          className={`not-prose w-full bg-background border-b border-foreground-50 transition-[margin-left] duration-300`}
+          className={`xl:hidden not-prose w-full bg-background border-b border-foreground-50 transition-[margin-left] duration-300`}
           style={{ paddingTop: tocPaddingTop }}
         >
           <div ref={containerRef} className="relative flex flex-col px-8">

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import AdminActions from '@/components/admin/AdminActions';
 import { PostBody } from '@/components/post_detail/PostBody';
 import { PostFooter } from '@/components/post_detail/PostFooter';
+import { SideToc } from '@/components/post_detail/SideToc';
 import { PostHeader } from '@/components/post_detail/PostHeader';
 import { TocRegistrar } from '@/components/post_list/TocRegister';
 import { checkPermission } from '@/lib/auth';
@@ -82,6 +83,7 @@ const PostDetail = async ({ params }: { params: Props }) => {
         />
         <article className="relative">
           <PostBody currentPost={currentPost} />
+          <SideToc toc={toc} />
         </article>
       </div>
       <PostFooter currentPost={currentPost} />
