@@ -68,6 +68,10 @@
     --informative-foreground: var(--black);
     --warning: #fef3c7;
     --warning-foreground: var(--black);
+    --status-danger: #f87171;
+    --status-warning: #f59e0b;
+    --status-info: #60a5fa;
+    --status-success: #10b981;
     --border: 240 6% 90%;
     --input: 240 6% 90%;
     --ring: 240 6% 10%;
@@ -117,6 +121,10 @@
     --informative-foreground: var(--white);
     --warning: #ca8a04;
     --warning-foreground: var(--white);
+    --status-danger: #fca5a5;
+    --status-warning: #fcd34d;
+    --status-info: #93c5fd;
+    --status-success: #6ee7b7;
     --border: 240 4% 16%;
     --input: 240 4% 16%;
     --ring: 240 5% 84%;
@@ -167,6 +175,10 @@
       --text-selected: var(--text-selected-light);
       --text-unselected: var(--text-unselected-light);
       --text-secondary: #0f1010;
+      --status-danger: #f87171;
+      --status-warning: #f59e0b;
+      --status-info: #60a5fa;
+      --status-success: #10b981;
       --brand: #3182f6;
       --brand-soft: #e8f3ff;
       --title-hover: #3182f6;

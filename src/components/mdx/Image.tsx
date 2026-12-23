@@ -7,6 +7,8 @@ import { canOptimize } from '@/lib/image';
 interface ImageProps {
     src: string;
     alt: string;
+    // Markdown title: `![caption](url "bg")` puts the image in a gray background frame.
+    title?: string;
 }
 
 // One optimized copy at most 1920px wide, with no srcset: a srcset with width
@@ -16,10 +18,11 @@ interface ImageProps {
 // and CSS (max-width: 100%) sizes it as the plain img did.
 const optimized = (src: string) => `/_next/image?url=${encodeURIComponent(src)}&w=1920&q=75`;
 
-export const Image = ({ src, alt }: ImageProps) => {
+export const Image = ({ src, alt, title }: ImageProps) => {
     const [failed, setFailed] = useState(false);
     const url = !failed && canOptimize(src) ? optimized(src) : src;
-    return (
+    const framed = title?.trim() === "bg";
+    const image = (
         <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -27,11 +30,22 @@ export const Image = ({ src, alt }: ImageProps) => {
                 loading="lazy"
                 decoding="async"
                 alt={alt}
-                className="mx-auto mb-0 mt-8 rounded-md"
+                className={framed ? "mx-auto my-0 block rounded-md" : "mx-auto mb-0 mt-8 rounded-md"}
                 onError={() => {
                     if (url !== src && takeFallback()) setFailed(true);
                 }}
             />
+        </>
+    );
+    return (
+        <>
+            {framed ? (
+                <div className="mb-0 mt-8 rounded-2xl bg-secondary p-4 sm:p-10">
+                    {image}
+                </div>
+            ) : (
+                image
+            )}
             {alt !== "" && (
                 <span className="mb-8 mt-2 block w-full text-center text-sm text-gray-500 dark:text-gray-400">
                     {alt}
