@@ -88,6 +88,7 @@ const config = {
           soft: 'var(--hot-soft)',
         },
         'title-hover': 'var(--title-hover)',
+        link: 'var(--link)',
       },
       typography: {
         DEFAULT: {
