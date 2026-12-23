@@ -960,7 +960,9 @@ export function ProjectList({ rows, bodies, fields, locale: pageLocale }: Projec
                     </div>
                     <LinkField item={item} fields={fields} />
                   </div>
-                  <ItemTools url={item.url} row={item.row} fields={fields} title="프로젝트" locale={locale} className="mt-2" />
+                  {/* Everything in the row is edited in place; the text button opens the
+                      sheet for what the row does not show (body, slug, other languages). */}
+                  <ItemTools url={item.url} row={item.row} fields={fields} title="프로젝트" label="본문" locale={locale} className="mt-2" />
                 </div>
               </div>
             );
