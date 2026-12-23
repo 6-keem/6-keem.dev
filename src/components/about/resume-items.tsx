@@ -116,6 +116,11 @@ type PeriodProps = {
   format?: (value: string) => string;
 };
 
+// A date field has a fixed width (its box reaches 8px past it on each side), so
+// typing never moves the row, and the static "-" between two fields sits clear
+// of both boxes.
+const DATE = 'inline-block !w-[86px] whitespace-nowrap align-top';
+
 // "start - end" of an item; no end means it is ongoing.
 function Period({ item, fields, start, end, locale, format = (v) => v }: PeriodProps) {
   const session = useEditSession();
@@ -131,11 +136,13 @@ function Period({ item, fields, start, end, locale, format = (v) => v }: PeriodP
   }
   return (
     <div className={LABEL}>
-      <Text item={item} fields={fields} field={start} className="inline-block align-top">
+      <Text item={item} fields={fields} field={start} className={DATE}>
         {from}
       </Text>
-      <span className="inline-block py-1.5 align-top">&nbsp;-&nbsp;</span>
-      <Text item={item} fields={fields} field={end} placeholder={present} className="inline-block align-top opacity-100">
+      <span aria-hidden className="inline-block w-7 py-1.5 text-center align-top">
+        -
+      </span>
+      <Text item={item} fields={fields} field={end} placeholder={present} className={cn(DATE, 'opacity-100')}>
         {to}
       </Text>
     </div>
@@ -960,7 +967,9 @@ export function ProjectList({ rows, bodies, fields, locale: pageLocale }: Projec
                     </div>
                     <LinkField item={item} fields={fields} />
                   </div>
-                  <ItemTools url={item.url} row={item.row} fields={fields} title="프로젝트" locale={locale} className="mt-2" />
+                  {/* Everything in the row is edited in place; the text button opens the
+                      sheet for what the row does not show (body, slug, other languages). */}
+                  <ItemTools url={item.url} row={item.row} fields={fields} title="프로젝트" label="본문" locale={locale} className="mt-2" />
                 </div>
               </div>
             );
