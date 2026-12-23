@@ -31,7 +31,7 @@ export const Header = () => {
           // An empty box of the bar's size (it fades in) until its code has loaded.
           <Suspense
             fallback={
-              <div className="w-full border-b border-foreground-50 opacity-0" style={{ paddingTop: (-navTopMargin / 65) * 8 }}>
+              <div className="w-full border-b border-foreground-50 opacity-0 xl:hidden" style={{ paddingTop: (-navTopMargin / 65) * 8 }}>
                 <div className="h-[29px]" />
               </div>
             }
