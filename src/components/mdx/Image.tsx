@@ -40,7 +40,7 @@ export const Image = ({ src, alt, title }: ImageProps) => {
     return (
         <>
             {framed ? (
-                <div className="mb-0 mt-8 rounded-2xl bg-zinc-200 p-4 sm:p-10 dark:bg-zinc-800">
+                <div className="mb-0 mt-8 rounded-2xl bg-secondary p-4 sm:p-10">
                     {image}
                 </div>
             ) : (
