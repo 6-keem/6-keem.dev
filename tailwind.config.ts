@@ -52,6 +52,12 @@ const config = {
           DEFAULT: 'var(--warning)',
           foreground: 'var(--warning-foreground)',
         },
+        status: {
+          danger: 'var(--status-danger)',
+          warning: 'var(--status-warning)',
+          info: 'var(--status-info)',
+          success: 'var(--status-success)',
+        },
         muted: {
           DEFAULT: 'hsl(var(--muted))',
           foreground: 'hsl(var(--muted-foreground))',
