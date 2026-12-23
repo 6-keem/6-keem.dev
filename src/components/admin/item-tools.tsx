@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronDown, ChevronUp, Pencil, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
+import { Pencil, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { LANGUAGES } from '@/config/nav-text';
@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { useEditSession } from './edit-session';
 import AddItemDialog from './AddItemDialog';
 import ItemSheet from './ItemSheet';
+import { DragHandle } from './sortable';
 
 type Row = Record<string, unknown>;
 
@@ -68,31 +69,6 @@ export function RemoveButton({ label, removed, onClick }: { label: string; remov
   );
 }
 
-// Swaps `item` with its neighbour (`step` -1 up, +1 down) in `group` (the
-// visible items of one list, in order) by staging their sort_order. Items with
-// the same order are renumbered, so the swap is always visible.
-function moveItem(session: ReturnType<typeof useEditSession>, group: ListItem[], item: ListItem, step: number, fields: FieldDef[]) {
-  const from = group.findIndex((i) => i.url === item.url);
-  const to = from + step;
-  if (from < 0 || to < 0 || to >= group.length) return;
-  const next = [...group];
-  [next[from], next[to]] = [next[to], next[from]];
-  const a = num(group[from].value.sort_order);
-  const b = num(group[to].value.sort_order);
-  // Distinct orders trade places; otherwise the group is numbered from its lowest.
-  const orders =
-    a !== b
-      ? new Map([
-          [group[from].url, b],
-          [group[to].url, a],
-        ])
-      : new Map(next.map((i, n) => [i.url, Math.min(...group.map((g) => num(g.value.sort_order))) + n]));
-  for (const i of group) {
-    const order = orders.get(i.url);
-    if (order !== undefined && order !== num(i.value.sort_order)) session.setField(i.url, fields, i.row, 'sort_order', String(order));
-  }
-}
-
 type ToolsProps = {
   url: string;
   row: Row;
@@ -102,9 +78,6 @@ type ToolsProps = {
   removable?: boolean;
   // Show the pencil (default). Off for rows whose fields are all edited inline.
   pencil?: boolean;
-  // The visible items of this item's list or group, in order: shows move up /
-  // down buttons that swap sort_order with the neighbour.
-  move?: ListItem[];
   // Chips and pills: this text opens the sheet instead of a pencil.
   label?: string;
   className?: string;
@@ -114,7 +87,7 @@ type ToolsProps = {
 // for what is not edited inline, and a delete toggle. Both only stage changes.
 // In a list row the pencil shows when the row (`group/item`) is hovered or
 // focused.
-export function ItemTools({ url, row, fields, title, locale, removable = true, pencil = true, move, label, className }: ToolsProps) {
+export function ItemTools({ url, row, fields, title, locale, removable = true, pencil = true, label, className }: ToolsProps) {
   const session = useEditSession();
   const [open, setOpen] = useState(false);
   // Language tab the sheet opens on.
@@ -165,28 +138,7 @@ export function ItemTools({ url, row, fields, title, locale, removable = true, p
           <Pencil className="size-3" />
         </Button>
       )}
-      {move && editable && (
-        <span className="absolute right-full flex items-center opacity-0 focus-within:opacity-100 group-focus-within/item:opacity-100 group-hover/item:opacity-100">
-          {[-1, 1].map((step) => {
-            const index = move.findIndex((i) => i.url === url);
-            const item = move[index];
-            const Icon = step < 0 ? ChevronUp : ChevronDown;
-            return (
-              <Button
-                key={step}
-                size="icon"
-                variant="ghost"
-                className={cn(iconButton, 'size-4 [&_svg]:size-3')}
-                aria-label={`${title} ${step < 0 ? '위로' : '아래로'} 이동`}
-                disabled={index < 0 || index + step < 0 || index + step >= move.length}
-                onClick={() => moveItem(session, move, item, step, fields)}
-              >
-                <Icon />
-              </Button>
-            );
-          })}
-        </span>
-      )}
+      {editable && <DragHandle title={title} />}
       {removable && <RemoveButton label={title} removed={removed} onClick={() => session.setRemoved(url, !removed)} />}
       {missing.length > 0 && (
         // Out of the flow (after the x), so it never moves the item. The

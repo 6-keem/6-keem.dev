@@ -28,6 +28,7 @@ import AddItemDialog from '@/components/admin/AddItemDialog';
 import { openField, useEditSession } from '@/components/admin/edit-session';
 import EditableText, { isComposing } from '@/components/admin/EditableText';
 import { bySortOrder, ItemTools, RemoveButton, useItems, type ListItem } from '@/components/admin/item-tools';
+import { SortableList } from '@/components/admin/sortable';
 import { SOCIAL_ICONS } from '@/components/about/social-icons';
 import CopyLinkButton from '@/components/common/CopyLinkButton';
 import { optimizedUrl } from '@/lib/image';
@@ -116,6 +117,11 @@ type PeriodProps = {
   format?: (value: string) => string;
 };
 
+// A date field has a fixed width (its box reaches 8px past it on each side), so
+// typing never moves the row, and the static "-" between two fields sits clear
+// of both boxes.
+const DATE = 'inline-block !w-[86px] whitespace-nowrap align-top';
+
 // "start - end" of an item; no end means it is ongoing.
 function Period({ item, fields, start, end, locale, format = (v) => v }: PeriodProps) {
   const session = useEditSession();
@@ -131,11 +137,13 @@ function Period({ item, fields, start, end, locale, format = (v) => v }: PeriodP
   }
   return (
     <div className={LABEL}>
-      <Text item={item} fields={fields} field={start} className="inline-block align-top">
+      <Text item={item} fields={fields} field={start} className={DATE}>
         {from}
       </Text>
-      <span className="inline-block py-1.5 align-top">&nbsp;-&nbsp;</span>
-      <Text item={item} fields={fields} field={end} placeholder={present} className="inline-block align-top opacity-100">
+      <span aria-hidden className="inline-block w-7 py-1.5 text-center align-top">
+        -
+      </span>
+      <Text item={item} fields={fields} field={end} placeholder={present} className={cn(DATE, 'opacity-100')}>
         {to}
       </Text>
     </div>
@@ -420,11 +428,11 @@ export function WorkList({ works, points, projects, bodies, pointFields, locale:
 
   const lines = useLines('work-point', pointFields, '경력 세부 항목', locale);
 
-  const point = (item: ListItem, group: ListItem[]) => {
+  const point = (item: ListItem) => {
     const text = str(item.value[localizedKey('text', locale)]);
     if (session.chrome) {
       return (
-        <li key={item.url} className={cn(ITEM, removedClass(item))}>
+        <>
           <div className="min-w-0 flex-1">
             <Text item={item} fields={pointFields} field={lines.key} {...lines.line(item, { work_id: item.value.work_id })} />
             <PointProject item={item} fields={pointFields} projects={projectValues} locale={locale} />
@@ -436,31 +444,25 @@ export function WorkList({ works, points, projects, bodies, pointFields, locale:
             title="세부 항목"
             locale={locale}
             pencil={false}
-            move={group}
             className="mt-1.5"
           />
-        </li>
+        </>
       );
     }
     const project = item.value.project_slug ? projectValues.find((p) => p.slug === item.value.project_slug) : undefined;
-    if (!project || !bodies[locale]?.[project.id]) return <li key={item.url}>{text}</li>;
+    if (!project || !bodies[locale]?.[project.id]) return text;
     return (
-      <li key={item.url}>
-        <ProjectDialog project={project} title={text} body={bodies[locale]?.[project.id]} locale={locale}>
-          <D.DialogTrigger className="text-left underline underline-offset-4 hover:text-foreground">{text}</D.DialogTrigger>
-        </ProjectDialog>
-      </li>
+      <ProjectDialog project={project} title={text} body={bodies[locale]?.[project.id]} locale={locale}>
+        <D.DialogTrigger className="text-left underline underline-offset-4 hover:text-foreground">{text}</D.DialogTrigger>
+      </ProjectDialog>
     );
   };
 
-  const visibleWorks = workItems.filter((w) => !w.removed);
-
-  return workItems.map((work) => {
+  const workRow = (work: ListItem) => {
     const workPoints = work.pending ? [] : pointItems.filter((p) => str(p.value.work_id) === str(work.value.id));
-    const visiblePoints = workPoints.filter((p) => !p.removed);
     const company = <Text item={work} fields={fields} field={localizedKey('company', locale)} />;
     return (
-      <div key={work.url} className={cn(ROW, removedClass(work))}>
+      <>
         <Period item={work} fields={fields} start="start_date" end="end_date" locale={locale} />
         <div className={CONTENT}>
           <div className={ITEM}>
@@ -482,28 +484,34 @@ export function WorkList({ works, points, projects, bodies, pointFields, locale:
                 <EmploymentTypeText item={work} fields={fields} locale={locale} />
               </h4>
             </div>
-            <ItemTools
-              url={work.url}
-              row={work.row}
-              fields={fields}
-              title="경력"
-              locale={locale}
-              pencil={false}
-              move={visibleWorks}
-              className="mt-2"
-            />
+            <ItemTools url={work.url} row={work.row} fields={fields} title="경력" locale={locale} pencil={false} className="mt-2" />
           </div>
           {workPoints.length > 0 && (
-            <ul className={cn(BODY, !session.chrome && 'mt-0.5 space-y-0.5')}>{workPoints.map((p) => point(p, visiblePoints))}</ul>
+            <SortableList
+              as="ul"
+              itemAs="li"
+              items={workPoints}
+              fields={pointFields}
+              className={cn(BODY, !session.chrome && 'mt-0.5 space-y-0.5')}
+              itemClassName={(p) => session.chrome && cn(ITEM, removedClass(p))}
+            >
+              {point}
+            </SortableList>
           )}
           {session.chrome && !work.pending && (
             <AddLine onClick={() => lines.add({ work_id: work.value.id }, workPoints.at(-1))}>+ 항목 추가</AddLine>
           )}
           {session.chrome && <LinkField item={work} fields={fields} className="mr-11" />}
         </div>
-      </div>
+      </>
     );
-  });
+  };
+
+  return (
+    <SortableList items={workItems} fields={fields} itemClassName={(work) => cn(ROW, removedClass(work))}>
+      {workRow}
+    </SortableList>
+  );
 }
 
 type EducationListProps = {
@@ -541,42 +549,30 @@ export function EducationList({ rows, awards, awardFields, locale: pageLocale }:
     );
   };
 
-  const award = (item: ListItem, group: ListItem[]) => {
+  const award = (item: ListItem) => {
     if (!session.chrome) {
       return (
-        <li key={item.url}>
+        <>
           {text.award} · {str(item.value[lines.key])}
-        </li>
+        </>
       );
     }
     return (
-      <li key={item.url} className={cn(ITEM, removedClass(item))}>
+      <>
         <div className="min-w-0 flex-1">
           <Text item={item} fields={awardFields} field={lines.key} {...lines.line(item, { education_id: item.value.education_id })}>
             {text.award} · {str(item.value[lines.key])}
           </Text>
         </div>
-        <ItemTools
-          url={item.url}
-          row={item.row}
-          fields={awardFields}
-          title="수상"
-          locale={locale}
-          pencil={false}
-          move={group}
-          className="mt-1.5"
-        />
-      </li>
+        <ItemTools url={item.url} row={item.row} fields={awardFields} title="수상" locale={locale} pencil={false} className="mt-1.5" />
+      </>
     );
   };
 
-  const visibleItems = items.filter((i) => !i.removed);
-
-  return items.map((item) => {
+  const educationRow = (item: ListItem) => {
     const itemAwards = item.pending ? [] : awardItems.filter((a) => str(a.value.education_id) === str(item.value.id));
-    const visibleAwards = itemAwards.filter((a) => !a.removed);
     return (
-      <div key={item.url} className={cn(ROW, removedClass(item))}>
+      <>
         <Period item={item} fields={fields} start="start_date" end="end_date" locale={locale} />
         <div className={CONTENT}>
           <div className={ITEM}>
@@ -588,28 +584,35 @@ export function EducationList({ rows, awards, awardFields, locale: pageLocale }:
                 <Text item={item} fields={fields} field={localizedKey('degree', locale)} />
               </div>
             </div>
-            <ItemTools
-              url={item.url}
-              row={item.row}
-              fields={fields}
-              title="학력"
-              locale={locale}
-              pencil={false}
-              move={visibleItems}
-              className="mt-2"
-            />
+            <ItemTools url={item.url} row={item.row} fields={fields} title="학력" locale={locale} pencil={false} className="mt-2" />
           </div>
           <div className={BODY}>
             {gpa(item)}
-            {itemAwards.length > 0 && <ul>{itemAwards.map((a) => award(a, visibleAwards))}</ul>}
+            {itemAwards.length > 0 && (
+              <SortableList
+                as="ul"
+                itemAs="li"
+                items={itemAwards}
+                fields={awardFields}
+                itemClassName={(a) => session.chrome && cn(ITEM, removedClass(a))}
+              >
+                {award}
+              </SortableList>
+            )}
             {session.chrome && !item.pending && (
               <AddLine onClick={() => lines.add({ education_id: item.value.id }, itemAwards.at(-1))}>수상 추가</AddLine>
             )}
           </div>
         </div>
-      </div>
+      </>
     );
-  });
+  };
+
+  return (
+    <SortableList items={items} fields={fields} itemClassName={(item) => cn(ROW, removedClass(item))}>
+      {educationRow}
+    </SortableList>
+  );
 }
 
 type SectionProps = {
@@ -642,38 +645,31 @@ export function CertificationSection({ rows, locale: pageLocale, children }: Opt
   if (!items.length && !session.chrome) return null;
   return (
     <Section title="Certifications">
-      {items.map((item) => (
-        <div key={item.url} className={cn(ROW, removedClass(item))}>
-          <div className={LABEL}>
-            <Text item={item} fields={fields} field="issued_date" />
-          </div>
-          <div className={cn(CONTENT, ITEM)}>
-            <div className="min-w-0 flex-1">
-              <h3 className={TITLE}>
-                <Text item={item} fields={fields} field={localizedKey('name', locale)} />
-              </h3>
-              <div className={cn(BODY, 'flex flex-wrap items-baseline gap-x-2')}>
-                <Text item={item} fields={fields} field={localizedKey('issuer', locale)} />
-                {(session.chrome || str(item.value.score)) && (
-                  <span className={cn('tabular-nums', !session.chrome && "before:mr-2 before:content-['·']")}>
-                    <Text item={item} fields={fields} field="score" placeholder="점수 추가" />
-                  </span>
-                )}
-              </div>
+      <SortableList items={items} fields={fields} itemClassName={(item) => cn(ROW, removedClass(item))}>
+        {(item) => (
+          <>
+            <div className={LABEL}>
+              <Text item={item} fields={fields} field="issued_date" />
             </div>
-            <ItemTools
-              url={item.url}
-              row={item.row}
-              fields={fields}
-              title="자격증"
-              locale={locale}
-              pencil={false}
-              move={items.filter((i) => !i.removed)}
-              className="mt-2"
-            />
-          </div>
-        </div>
-      ))}
+            <div className={cn(CONTENT, ITEM)}>
+              <div className="min-w-0 flex-1">
+                <h3 className={TITLE}>
+                  <Text item={item} fields={fields} field={localizedKey('name', locale)} />
+                </h3>
+                <div className={cn(BODY, 'flex flex-wrap items-baseline gap-x-2')}>
+                  <Text item={item} fields={fields} field={localizedKey('issuer', locale)} />
+                  {(session.chrome || str(item.value.score)) && (
+                    <span className={cn('tabular-nums', !session.chrome && "before:mr-2 before:content-['·']")}>
+                      <Text item={item} fields={fields} field="score" placeholder="점수 추가" />
+                    </span>
+                  )}
+                </div>
+              </div>
+              <ItemTools url={item.url} row={item.row} fields={fields} title="자격증" locale={locale} pencil={false} className="mt-2" />
+            </div>
+          </>
+        )}
+      </SortableList>
       {children}
     </Section>
   );
@@ -752,28 +748,21 @@ export function LanguageSection({ rows, locale: pageLocale, children }: Optional
   if (!items.length && !session.chrome) return null;
   return (
     <Section title="Languages">
-      {items.map((item) => (
-        <div key={item.url} className={cn(ROW, removedClass(item))}>
-          <div className={LABEL}>
-            <Text item={item} fields={fields} field={localizedKey('name', locale)} />
-          </div>
-          <div className={cn(CONTENT, ITEM)}>
-            <div className="min-w-0 flex-1 text-sm/6">
-              <LanguageLevelText item={item} fields={fields} locale={locale} />
+      <SortableList items={items} fields={fields} itemClassName={(item) => cn(ROW, removedClass(item))}>
+        {(item) => (
+          <>
+            <div className={LABEL}>
+              <Text item={item} fields={fields} field={localizedKey('name', locale)} />
             </div>
-            <ItemTools
-              url={item.url}
-              row={item.row}
-              fields={fields}
-              title="언어"
-              locale={locale}
-              pencil={false}
-              move={items.filter((i) => !i.removed)}
-              className="mt-2"
-            />
-          </div>
-        </div>
-      ))}
+            <div className={cn(CONTENT, ITEM)}>
+              <div className="min-w-0 flex-1 text-sm/6">
+                <LanguageLevelText item={item} fields={fields} locale={locale} />
+              </div>
+              <ItemTools url={item.url} row={item.row} fields={fields} title="언어" locale={locale} pencil={false} className="mt-2" />
+            </div>
+          </>
+        )}
+      </SortableList>
       {children}
     </Section>
   );
@@ -960,7 +949,9 @@ export function ProjectList({ rows, bodies, fields, locale: pageLocale }: Projec
                     </div>
                     <LinkField item={item} fields={fields} />
                   </div>
-                  <ItemTools url={item.url} row={item.row} fields={fields} title="프로젝트" locale={locale} className="mt-2" />
+                  {/* Everything in the row is edited in place; the text button opens the
+                      sheet for what the row does not show (body, slug, other languages). */}
+                  <ItemTools url={item.url} row={item.row} fields={fields} title="프로젝트" label="본문" locale={locale} className="mt-2" />
                 </div>
               </div>
             );
