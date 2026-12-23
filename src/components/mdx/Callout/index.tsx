@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { isCalloutType } from '@/components/write/toolbar/types';
 
 type CalloutType = 'info' | 'warn' | 'danger' | 'normal';
-type CalloutVariant = 'border' | 'fill' | 'line';
+type CalloutVariant = 'plain' | 'border' | 'fill' | 'line';
 type CalloutIcon = 'default' | 'classic' | 'none';
 
 interface CalloutProps extends PropsWithChildren {
@@ -16,7 +16,7 @@ interface CalloutProps extends PropsWithChildren {
   icon?: CalloutIcon;
 }
 
-const VARIANTS: CalloutVariant[] = ['border', 'fill', 'line'];
+const VARIANTS: CalloutVariant[] = ['plain', 'border', 'fill', 'line'];
 const ICONS: CalloutIcon[] = ['default', 'classic', 'none'];
 
 // Full class names so Tailwind can see them.
@@ -63,7 +63,7 @@ const classicIcons: Record<CalloutType, ComponentType> = {
 
 export const Callout = (props: CalloutProps) => {
   const type = !props.type || !isCalloutType(props.type) ? 'normal' : props.type;
-  const variant = props.variant && VARIANTS.includes(props.variant) ? props.variant : 'border';
+  const variant = props.variant && VARIANTS.includes(props.variant) ? props.variant : 'plain';
   const iconMode = props.icon && ICONS.includes(props.icon) ? props.icon : 'default';
   const t = tone[type];
 
