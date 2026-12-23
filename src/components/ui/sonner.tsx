@@ -18,6 +18,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-text": "hsl(var(--popover-foreground))",
           "--normal-border": "hsl(var(--border))",
           "--border-radius": "var(--radius)",
+          "--width": "520px",
           fontFamily: "inherit",
         } as React.CSSProperties
       }
