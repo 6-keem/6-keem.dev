@@ -12,15 +12,31 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      style={
+        {
+          "--normal-bg": "hsl(var(--popover))",
+          "--normal-text": "hsl(var(--popover-foreground))",
+          "--normal-border": "hsl(var(--border))",
+          "--border-radius": "var(--radius)",
+          fontFamily: "inherit",
+        } as React.CSSProperties
+      }
       toastOptions={{
         classNames: {
           toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
-          description: "group-[.toast]:text-muted-foreground",
+            "!text-sm !shadow-md !rounded-md",
+          title: "!font-medium",
+          description: "!text-muted-foreground",
+          success: "[&_[data-icon]]:text-emerald-600 dark:[&_[data-icon]]:text-emerald-400 dark:[&_[data-icon]]:opacity-80",
+          error: "[&_[data-icon]]:text-red-500 dark:[&_[data-icon]]:text-red-400 dark:[&_[data-icon]]:opacity-80",
+          warning: "[&_[data-icon]]:text-amber-600 dark:[&_[data-icon]]:text-amber-400 dark:[&_[data-icon]]:opacity-80",
+          info: "[&_[data-icon]]:text-blue-500 dark:[&_[data-icon]]:text-blue-400 dark:[&_[data-icon]]:opacity-80",
+          default: "[&>[data-content]]:ml-[23px]",
+          loading: "[&_[data-icon]]:text-muted-foreground",
           actionButton:
-            "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
+            "!bg-primary !text-primary-foreground !rounded-md !h-7 !px-2.5 !text-xs !font-medium",
           cancelButton:
-            "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
+            "!bg-secondary !text-secondary-foreground !rounded-md !h-7 !px-2.5 !text-xs !font-medium",
         },
       }}
       {...props}

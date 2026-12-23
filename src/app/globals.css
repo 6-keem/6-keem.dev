@@ -90,6 +90,9 @@
 
     /* Title hover */
     --title-hover: #3182f6;
+
+    /* Post body link (4.5:1 on white) */
+    --link: #1b64da;
   }
 
   .dark {
@@ -136,6 +139,9 @@
 
     /* Title hover */
     --title-hover: #4a90ff;
+
+    /* Post body link */
+    --link: #4a90ff;
   }
 
   /* Paper is white: print from dark mode with the light values. */
