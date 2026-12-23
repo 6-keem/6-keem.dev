@@ -116,6 +116,11 @@ type PeriodProps = {
   format?: (value: string) => string;
 };
 
+// A date field has a fixed width (its box reaches 8px past it on each side), so
+// typing never moves the row, and the static "-" between two fields sits clear
+// of both boxes.
+const DATE = 'inline-block !w-[86px] whitespace-nowrap align-top';
+
 // "start - end" of an item; no end means it is ongoing.
 function Period({ item, fields, start, end, locale, format = (v) => v }: PeriodProps) {
   const session = useEditSession();
@@ -131,11 +136,13 @@ function Period({ item, fields, start, end, locale, format = (v) => v }: PeriodP
   }
   return (
     <div className={LABEL}>
-      <Text item={item} fields={fields} field={start} className="inline-block align-top">
+      <Text item={item} fields={fields} field={start} className={DATE}>
         {from}
       </Text>
-      <span className="inline-block py-1.5 align-top">&nbsp;-&nbsp;</span>
-      <Text item={item} fields={fields} field={end} placeholder={present} className="inline-block align-top opacity-100">
+      <span aria-hidden className="inline-block w-7 py-1.5 text-center align-top">
+        -
+      </span>
+      <Text item={item} fields={fields} field={end} placeholder={present} className={cn(DATE, 'opacity-100')}>
         {to}
       </Text>
     </div>
