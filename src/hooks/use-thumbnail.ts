@@ -27,7 +27,11 @@ export function useThumbnail() {
     setThumbnailFile(file);
   };
 
-  const clearThumbnail = () => setThumbnailFile(null);
+  // The preview can be a server URL with no File behind it, so clear both.
+  const clearThumbnail = () => {
+    setThumbnailFile(null);
+    setThumbnailPreview('');
+  };
 
   const onDrop: React.DragEventHandler<HTMLDivElement> = (e) => {
     e.preventDefault();

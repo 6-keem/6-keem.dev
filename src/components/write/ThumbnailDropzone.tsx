@@ -1,7 +1,10 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import PropertyRow from './PropertyRow';
+
 type Props = {
-  labelClassName?: string;
   thumbnailFile: File | null;
   thumbnailPreview: string;
   isDragOver: boolean;
@@ -14,7 +17,6 @@ type Props = {
 };
 
 export default function ThumbnailDropzone({
-  labelClassName = 'mb-2 text-xs font-semibold text-foreground/70',
   thumbnailFile,
   thumbnailPreview,
   isDragOver,
@@ -25,56 +27,60 @@ export default function ThumbnailDropzone({
   clearThumbnail,
   fileInputRef,
 }: Props) {
+  const action = 'px-2.5 text-[13px] text-muted-foreground';
+
   return (
-    <div className="mt-6">
-      <div className="flex items-center justify-between">
-        <div className={labelClassName}>썸네일</div>
+    <PropertyRow
+      label="썸네일"
+      labelId="post-thumbnail-label"
+      role="group"
+      aria-labelledby="post-thumbnail-label"
+      className={cn('-mx-2 rounded-md px-2', isDragOver && 'bg-accent outline-dashed outline-2 outline-primary')}
+      onDragEnter={(e) => {
+        e.preventDefault();
+        setIsDragOver(true);
+      }}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setIsDragOver(true);
+      }}
+      onDragLeave={(e) => {
+        e.preventDefault();
+        // Moving between children of the row is not leaving it.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setIsDragOver(false);
+      }}
+      onDrop={onDrop}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          onFiles(e.target.files);
+          // Lets the same file be picked again after it is removed.
+          e.target.value = '';
+        }}
+      />
 
+      <div className="flex items-center gap-2 py-1.5">
         {thumbnailPreview ? (
-          <button type="button" className="text-xs text-muted-foreground hover:text-foreground" onClick={clearThumbnail}>
-            제거
-          </button>
-        ) : null}
-      </div>
-
-      <div
-        className={[
-          'mt-2 rounded-2xl border border-dashed p-4 cursor-pointer select-none transition-colors',
-          isDragOver ? 'border-primary bg-primary/10' : 'border-border bg-background/70',
-        ].join(' ')}
-        onClick={onPickThumbnail}
-        onDragEnter={(e) => {
-          e.preventDefault();
-          setIsDragOver(true);
-        }}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setIsDragOver(true);
-        }}
-        onDragLeave={(e) => {
-          e.preventDefault();
-          setIsDragOver(false);
-        }}
-        onDrop={onDrop}
-      >
-        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => onFiles(e.target.files)} />
-
-        {thumbnailPreview ? (
-          <div className="flex items-start gap-4">
-            <img src={thumbnailPreview} alt="thumbnail preview" className="h-24 w-40 rounded-xl object-cover border border-border" />
-            <div className="text-sm text-muted-foreground">
-              <div className="font-semibold text-foreground">썸네일 설정됨</div>
-              <div className="mt-1">클릭해서 변경하거나, 드래그&드롭으로 교체</div>
-              {thumbnailFile ? <div className="mt-2 text-xs">{thumbnailFile.name}</div> : null}
-            </div>
-          </div>
+          <>
+            <img src={thumbnailPreview} alt="썸네일 미리보기" className="h-10 w-16 shrink-0 rounded-sm border border-border object-cover" />
+            <Button type="button" variant="ghost" size="sm" className={action} onClick={onPickThumbnail}>
+              변경
+            </Button>
+            <Button type="button" variant="ghost" size="sm" className={action} onClick={clearThumbnail}>
+              제거
+            </Button>
+          </>
         ) : (
-          <div className="text-sm text-muted-foreground">
-            <div className="font-semibold text-foreground">클릭 또는 드래그&드롭으로 업로드</div>
-            <div className="mt-1">썸네일은 파일 업로드만 지원</div>
-          </div>
+          <Button type="button" variant="ghost" size="sm" className={cn(action, '-ml-2.5')} onClick={onPickThumbnail}>
+            이미지 추가
+          </Button>
         )}
+        {thumbnailFile ? <span className="min-w-0 truncate text-xs text-muted-foreground">{thumbnailFile.name}</span> : null}
       </div>
-    </div>
+    </PropertyRow>
   );
 }

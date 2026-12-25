@@ -61,10 +61,14 @@ export default function CategoryPicker({ category, onChange }: Props) {
   return (
     <>
       <Select value={value} onValueChange={handleChange}>
-        <SelectTrigger className="h-auto w-full rounded-xl border border-border bg-background/70 px-4 py-3 text-sm shadow-none focus:ring-2 focus:ring-primary/25 focus:border-primary/40">
+        <SelectTrigger
+          id="post-category"
+          className="-ml-2.5 h-8 w-auto max-w-full justify-start gap-1.5 border-0 px-2.5 shadow-none hover:bg-accent focus:ring-0 focus-visible:ring-2 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground [&>svg]:opacity-100"
+        >
           <SelectValue placeholder={loading ? '불러오는 중...' : '카테고리를 선택하세요'} />
         </SelectTrigger>
         <SelectContent>
+          {category && !list.some((c) => c.name === category) && <SelectItem value={category}>{category}</SelectItem>}
           {list.map((c) => (
             <SelectItem key={c.id} value={c.name}>
               {c.name}

@@ -10,7 +10,7 @@ export default function ReferencesButton({ content, setContent, textareaId }: To
   return (
     <IconToolButton
       icon={BookMarked}
-      label="References"
+      label="참고문헌"
       onClick={() => {
         insertAtCursor({
           textareaId,
