@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import ConfirmDialog from './ConfirmDialog';
 import Dock, { DockSeparator } from './Dock';
 import { editableFields, LOCALES, localizedKey, toFormValues, validateFields, type FieldDef } from '@/lib/admin-fields';
 import type { Locale } from '@/config/types';
@@ -141,6 +142,7 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
   const [locale, setLocale] = useState(pageLocale);
   const [blocked, setBlocked] = useState(false);
   const [holds, setHolds] = useState<string[]>([]);
+  const [closing, setClosing] = useState(false);
   // Leaving the page with changes pending: what to do once confirmed.
   const [leaving, setLeaving] = useState<{ go: () => void; cancel?: () => void } | null>(null);
   // The blank picked in the blocked dialog, opened once the dialog is gone.
@@ -281,10 +283,14 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
     setLocale(pageLocale);
   };
 
-  const close = () => {
-    if (pending && !confirm(`변경 ${pending}개를 버릴까요?`)) return;
+  const discardAndFinish = () => {
     discard();
     finish();
+  };
+
+  const close = () => {
+    if (pending) setClosing(true);
+    else discardAndFinish();
   };
 
   // Sends every change: edits, then new items, then deletes (last, because a
@@ -437,6 +443,16 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ConfirmDialog
+        open={closing}
+        onOpenChange={setClosing}
+        title="변경사항을 버릴까요?"
+        description="저장하지 않은 변경은 사라집니다."
+        cancelLabel="계속 편집"
+        confirmLabel="버리기"
+        destructive
+        onConfirm={discardAndFinish}
+      />
       <Dialog open={!!leaving} onOpenChange={(open) => !open && stay()}>
         <DialogContent className="gap-6 border-0 bg-card sm:max-w-[360px]">
           <DialogHeader className="space-y-2 text-left">

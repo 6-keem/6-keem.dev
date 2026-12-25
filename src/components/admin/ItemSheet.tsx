@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { LANGUAGES } from '@/config/nav-text';
 import type { Locale } from '@/config/types';
@@ -25,8 +26,8 @@ type Props = {
   submitLabel?: string;
 };
 
-const selectClass =
-  'flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring';
+// Select items cannot have an empty value.
+const NONE_VALUE = '__none__';
 
 const description = 'KO · EN · JA 탭에서 모든 언어를 채워 주세요. 탭을 바꿔도 입력한 내용은 유지됩니다.';
 
@@ -54,14 +55,19 @@ export default function ItemSheet({ open, onOpenChange, title, fields, locale, i
     const common = { id: key, value: values[key], disabled: f.readOnly };
     if (f.options) {
       return (
-        <select {...common} className={selectClass} onChange={(e) => set(key, e.target.value)}>
-          <option value="">선택</option>
-          {f.options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <Select value={values[key]} disabled={f.readOnly} onValueChange={(v) => set(key, v === NONE_VALUE ? '' : v)}>
+          <SelectTrigger id={key}>
+            <SelectValue placeholder="선택" />
+          </SelectTrigger>
+          <SelectContent>
+            {!f.required && <SelectItem value={NONE_VALUE}>선택 안 함</SelectItem>}
+            {f.options.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       );
     }
     if (f.kind === 'textarea') {
