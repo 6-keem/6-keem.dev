@@ -10,7 +10,7 @@ export default function YouTubeButton({ content, setContent, textareaId }: Toolb
   return (
     <IconToolButton
       icon={Youtube}
-      label="YouTube"
+      label="유튜브"
       onClick={() => {
         insertAtCursor({
           textareaId,
