@@ -8,7 +8,9 @@ import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 
 import { PostMeta } from './types';
 import { Callout } from '@/components/mdx/Callout';
+import { Code } from '@/components/mdx/Code';
 import { Highlight } from '@/components/mdx/Highlight';
+import { Image } from '@/components/mdx/Image';
 import { Quotation } from '@/components/mdx/Quotation';
 import { Ref, References } from '@/components/mdx/References';
 import { YouTube } from '@/components/mdx/YouTube';
@@ -26,6 +28,7 @@ const schema = {
   attributes: {
     ...(defaultSchema.attributes ?? {}),
     callout: ['type', 'title', 'className'],
+    code: [...(defaultSchema.attributes?.code ?? []), 'accent'],
     highlight: ['color', 'className'],
     quotation: ['className'],
     youtube: ['id', 'title', 'start', 'className'],
@@ -42,14 +45,9 @@ const rehypePlugins: any[] = [rehypeRaw, [rehypeSanitize, schema]];
 const markdownComponents = {
   p: ({ children }: any) => <div className="my-4 leading-7">{children}</div>,
 
-  img: (props: any) => (
-    <img
-      {...props}
-      alt={props.alt ?? ''}
-      loading="lazy"
-      className="my-6 w-full rounded-2xl border border-border object-contain"
-    />
-  ),
+  img: (props: any) => <Image src={props.src} alt={props.alt ?? ''} title={props.title} />,
+
+  code: ({ node: _, ...props }: any) => <Code {...props} />,
 
   callout: (props: any) => (
     <Callout type={props.type} title={props.title}>
@@ -109,7 +107,7 @@ function isBlockish(node: React.ReactNode) {
 
 export default function PreviewPane({ meta, content, thumbnailPreview }: Props) {
   const previewTitle = meta.title || '제목을 입력하세요';
-  const safeContent = useMemo(() => escapeHtmlExceptCustom(content, ['callout', 'highlight', 'quotation', 'youtube', 'references', 'ref']), [content]);
+  const safeContent = useMemo(() => escapeHtmlExceptCustom(content, ['callout', 'code', 'highlight', 'quotation', 'youtube', 'references', 'ref']), [content]);
 
   return (
     <section className="h-full min-h-0 overflow-auto bg-background">
