@@ -89,8 +89,9 @@ export default function EditorPane({
 
   return (
     <section className="h-full min-h-0 bg-card border-r border-border flex flex-col">
-      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide">
-        <div className="px-8 pt-8 pb-10">
+      {/* Room at the bottom, so the dock does not cover the last lines. */}
+      <div className="flex-1 min-h-0 overflow-y-auto scroll-pb-28 scrollbar-hide">
+        <div className="px-8 pt-8 pb-28">
           <input
             value={meta.title}
             onChange={(e) => setMeta((m) => ({ ...m, title: e.target.value }))}

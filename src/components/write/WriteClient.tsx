@@ -367,8 +367,7 @@ export default function WriteClient({ postId }: WriteClientProps) {
 
   return (
     <main className="fixed inset-0 z-50 overflow-hidden bg-background">
-      {/* The left pane's scroller gets room so the dock does not cover its last lines. */}
-      <div className="h-full w-full grid grid-cols-2 min-h-0 [&>section:first-child>div]:scroll-pb-24 [&>section:first-child>div]:pb-24">
+      <div className="h-full w-full grid grid-cols-2 min-h-0">
         <EditorPane
           meta={meta}
           setMeta={setMeta}
