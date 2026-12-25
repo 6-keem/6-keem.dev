@@ -1,4 +1,5 @@
 import { Callout } from './Callout';
+import { Code } from './Code';
 import { Image } from './Image';
 import { ExternalLink } from './Link';
 import { MDXComponents } from 'mdx/types';
@@ -14,6 +15,7 @@ export const MDXComponent: MDXComponents = {
   img: Image as any,
   blockquote: Callout,
   Callout,
+  Code,
   Thumbnail: Thumbnail,
   Highlight: Highlight,
   pre: (props: any) => <CodeBlock {...props} />,
