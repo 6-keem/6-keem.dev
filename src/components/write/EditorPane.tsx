@@ -4,7 +4,6 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import TagInput from './TagInput';
 import ThumbnailDropzone from './ThumbnailDropzone';
-import StickyActionBar from './StickyActionBar';
 import TrackPicker from './TrackPicker';
 import PropertyRow, { fieldFocus } from './PropertyRow';
 import CategoryPicker from './CategoryPicker';
@@ -34,10 +33,6 @@ type Props = {
   onFiles: (files: FileList | null) => void;
   clearThumbnail: () => void;
 
-  onPublish: () => void;
-  onExit?: () => void;
-  onTempSave?: () => void;
-
   onInsertImage?: (file: File) => Promise<void>;
 };
 
@@ -59,9 +54,6 @@ export default function EditorPane({
   onDrop,
   onFiles,
   clearThumbnail,
-  onPublish,
-  onExit,
-  onTempSave,
   onInsertImage,
 }: Props) {
   const descRef = useRef<HTMLTextAreaElement | null>(null);
@@ -97,8 +89,9 @@ export default function EditorPane({
 
   return (
     <section className="h-full min-h-0 bg-card border-r border-border flex flex-col">
-      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide">
-        <div className="px-8 pt-8 pb-10">
+      {/* Room at the bottom, so the dock does not cover the last lines. */}
+      <div className="flex-1 min-h-0 overflow-y-auto scroll-pb-28 scrollbar-hide">
+        <div className="px-8 pt-8 pb-28">
           <input
             value={meta.title}
             onChange={(e) => setMeta((m) => ({ ...m, title: e.target.value }))}
@@ -217,10 +210,6 @@ export default function EditorPane({
             />
           </div>
         </div>
-      </div>
-
-      <div className="shrink-0 border-t border-border bg-card/85 backdrop-blur-sm">
-        <StickyActionBar onExit={onExit} onTempSave={onTempSave} onPublish={onPublish} />
       </div>
     </section>
   );
