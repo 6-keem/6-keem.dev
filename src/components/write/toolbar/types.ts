@@ -25,8 +25,8 @@ export const HIGHLIGHT_PREVIEW_RGBA: Record<HighlightColor, string> = {
 };
 
 export const CALLOUT_PREVIEW_CLASS: Record<CalloutType, string> = {
-  normal: 'bg-secondary',
-  info: 'bg-informative',
-  warn: 'bg-warning',
-  danger: 'bg-destructive',
+  normal: 'bg-muted-foreground',
+  info: 'bg-status-info',
+  warn: 'bg-status-warning',
+  danger: 'bg-status-danger',
 };

@@ -1,5 +1,9 @@
 'use client';
 
+import { X } from 'lucide-react';
+import PropertyRow, { fieldFocus } from './PropertyRow';
+import { cn } from '@/lib/utils';
+
 type Props = {
   tags: string[];
   tagInput: string;
@@ -10,30 +14,31 @@ type Props = {
 
 export default function TagInput({ tags, tagInput, setTagInput, onTagKeyDown, removeTag }: Props) {
   return (
-    <div className="mt-8 flex flex-wrap items-center gap-2">
-      {tags.map((t) => (
-        <button
-          key={t}
-          type="button"
-          onClick={() => removeTag(t)}
-          className="group inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1 text-sm shadow-xs"
-          title="클릭하면 삭제"
-        >
-          <span className="font-semibold text-primary">#{t}</span>
-          <span className="opacity-50 group-hover:opacity-100">×</span>
-        </button>
-      ))}
+    <PropertyRow label="태그" htmlFor="post-tags">
+      <div className="flex flex-wrap items-center gap-1.5 py-1.5">
+        {tags.map((t) => (
+          <span key={t} className="inline-flex min-h-7 items-center gap-1 rounded-md bg-muted pl-2.5 pr-1 text-[13px] font-medium">
+            {t}
+            <button
+              type="button"
+              onClick={() => removeTag(t)}
+              aria-label={`${t} 태그 삭제`}
+              className="flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </span>
+        ))}
 
-      <div className="flex items-center gap-2">
-        <span className="font-semibold text-primary">#</span>
         <input
+          id="post-tags"
           value={tagInput}
           onChange={(e) => setTagInput(e.target.value)}
           onKeyDown={onTagKeyDown}
-          placeholder={tags.length ? '' : '태그를 입력하고 Enter'}
-          className="w-60 border-0 bg-transparent p-0 text-sm text-foreground outline-hidden placeholder:text-muted-foreground"
+          placeholder="태그 추가"
+          className={cn('w-20 border-0 bg-transparent px-1 py-0 text-sm text-foreground placeholder:text-muted-foreground', fieldFocus)}
         />
       </div>
-    </div>
+    </PropertyRow>
   );
 }

@@ -10,7 +10,7 @@ export default function QuotationButton({ content, setContent, textareaId }: Too
   return (
     <IconToolButton
       icon={Quote}
-      label="Quotation"
+      label="인용"
       onClick={() => {
         insertAtCursor({
           textareaId,

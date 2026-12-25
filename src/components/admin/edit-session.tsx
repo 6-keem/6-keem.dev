@@ -2,12 +2,13 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Pencil } from 'lucide-react';
+import { Check, Eye, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import Dock, { DockSeparator } from './Dock';
 import { editableFields, LOCALES, localizedKey, toFormValues, validateFields, type FieldDef } from '@/lib/admin-fields';
 import type { Locale } from '@/config/types';
 import { LANGUAGES } from '@/config/nav-text';
@@ -125,14 +126,17 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
   const deleteRef = useRef<HTMLButtonElement>(null);
   const confirmOpener = useRef<HTMLElement | null>(null);
   // The bar's button swaps with "편집": focus follows it, not the page's top.
+  const dockRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const editRef = useRef<HTMLButtonElement>(null);
   const wasEditing = useRef(false);
   useEffect(() => {
     if (editing === wasEditing.current) return;
     wasEditing.current = editing;
-    if (editing) barRef.current?.querySelector<HTMLElement>('button, [role="switch"]')?.focus();
-    else editRef.current?.focus();
+    // A minimized dock has only its round button, which then takes the focus.
+    const root = (editing ? barRef : editRef).current ?? dockRef.current;
+    const buttons = root?.matches('button') ? [root] : Array.from(root?.querySelectorAll('button') ?? []);
+    buttons.find((button) => button.checkVisibility())?.focus();
   }, [editing]);
   const [locale, setLocale] = useState(pageLocale);
   const [blocked, setBlocked] = useState(false);
@@ -344,19 +348,12 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
       <div className="contents" inert={saving}>
         {children}
       </div>
-      {/* Sticky, so it stops above the footer; the negative margin reaches into Main's bottom padding. */}
-      <div className="pointer-events-none sticky bottom-6 z-40 -mb-6 flex justify-center px-3 *:pointer-events-auto print:hidden">
+      <Dock ref={dockRef} badge={editing ? count : 0}>
         {editing ? (
-          <div
-            ref={barRef}
-            className={cn(
-              'flex h-[58px] items-center gap-1 rounded-full border bg-card pr-1.5 text-sm whitespace-nowrap shadow-md md:gap-4 md:pl-[22px] md:pr-2',
-              locale ? 'pl-1.5' : 'pl-3.5'
-            )}
-          >
-            <span className={cn('tabular-nums text-muted-foreground', locale && 'hidden md:inline')}>변경 {count}개</span>
+          <div ref={barRef} className="contents">
+            <span className="hidden px-2 tabular-nums text-muted-foreground md:inline">변경 {count}개</span>
             {locale && (
-              <div role="group" aria-label="편집 언어" className="flex gap-1 rounded-full bg-secondary p-1">
+              <div role="group" aria-label="편집 언어" className="flex gap-0.5 rounded-full bg-secondary p-1 md:gap-1">
                 {EDIT_LANGUAGES.map((language) => {
                   const missing = blanks.filter((b) => b.locale === language.locale).length;
                   return (
@@ -385,25 +382,34 @@ function AdminEditSession({ children, locale: pageLocale, saved = [] }: Provider
                 })}
               </div>
             )}
-            <span className="hidden h-6 w-px bg-border md:block" />
-            <div className="flex items-center gap-2">
+            <DockSeparator />
+            <Button
+              variant="ghost"
+              aria-label="미리보기"
+              aria-pressed={preview}
+              className="h-10 w-9 rounded-full p-0 aria-pressed:bg-accent md:hidden"
+              onClick={() => setPreview(!preview)}
+            >
+              <Eye />
+            </Button>
+            <div className="hidden items-center gap-2 px-2 md:flex">
               <Switch id="edit-preview" checked={preview} onCheckedChange={setPreview} />
               <Label htmlFor="edit-preview">미리보기</Label>
             </div>
-            <span className="hidden h-6 w-px bg-border md:block" />
-            <Button size="sm" variant="ghost" className="h-11 rounded-full px-2.5 text-sm md:h-10 md:px-4" disabled={saving} onClick={close}>
+            <DockSeparator />
+            <Button size="sm" variant="ghost" className="h-10 rounded-full px-2.5 text-sm md:px-3.5" disabled={saving} onClick={close}>
               닫기
             </Button>
-            <Button size="sm" className="h-11 rounded-full px-3.5 text-sm font-semibold shadow-none md:h-10 md:px-5" disabled={saving || !count} onClick={() => save()}>
+            <Button size="sm" className="h-10 rounded-full px-3 text-sm font-semibold shadow-none md:px-[18px]" disabled={saving || !count} onClick={() => save()}>
               {saving ? '저장 중...' : '저장'}
             </Button>
           </div>
         ) : (
-          <Button ref={editRef} className="rounded-full shadow-lg" onClick={() => setEditing(true)}>
+          <Button ref={editRef} className="h-10 rounded-full px-3 font-semibold shadow-none md:px-[18px]" onClick={() => setEditing(true)}>
             <Pencil /> 편집
           </Button>
         )}
-      </div>
+      </Dock>
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent
           className="gap-6 border-0 bg-card max-sm:h-dvh max-sm:max-w-none max-sm:content-start sm:max-w-[360px] [&>button]:top-[30px] [&>button]:right-6 [&>button]:grid [&>button]:size-5 [&>button]:place-items-center [&>button]:rounded-full [&>button]:text-muted-foreground [&>button]:opacity-100"

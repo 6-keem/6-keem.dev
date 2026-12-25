@@ -127,16 +127,26 @@ const config = {
 
             // Inline code only
             ':not(pre) > code': {
-              fontWeight: 'inherit',
-              position: 'relative',
-              bottom: 1,
-              margin: '0 3px',
-              color: '#eb5757',
-              backgroundColor: 'rgba(135,131,120,0.15)',
+              fontWeight: 500,
+              margin: '0 1px',
+              color: 'var(--foreground)',
+              backgroundColor: 'color-mix(in srgb, var(--foreground) 10%, transparent)',
               fontFamily: '"SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace',
-              borderRadius: 3,
-              padding: '0.2em 0.4em',
+              borderRadius: 4,
+              padding: '0.1em 0.35em',
               overflowWrap: 'break-word',
+              boxDecorationBreak: 'clone',
+            },
+            ':is(h1, h2, h3, h4, strong) > code': {
+              fontWeight: 'inherit',
+            },
+            'a > code': {
+              color: 'inherit',
+            },
+            // <Code accent>
+            'code[data-accent]': {
+              color: 'var(--link)',
+              backgroundColor: 'color-mix(in srgb, var(--brand) 10%, transparent)',
             },
 
             'code::before': {
