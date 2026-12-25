@@ -4,7 +4,6 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import TagInput from './TagInput';
 import ThumbnailDropzone from './ThumbnailDropzone';
-import StickyActionBar from './StickyActionBar';
 import TrackPicker from './TrackPicker';
 import PropertyRow, { fieldFocus } from './PropertyRow';
 import CategoryPicker from './CategoryPicker';
@@ -34,10 +33,6 @@ type Props = {
   onFiles: (files: FileList | null) => void;
   clearThumbnail: () => void;
 
-  onPublish: () => void;
-  onExit?: () => void;
-  onTempSave?: () => void;
-
   onInsertImage?: (file: File) => Promise<void>;
 };
 
@@ -59,9 +54,6 @@ export default function EditorPane({
   onDrop,
   onFiles,
   clearThumbnail,
-  onPublish,
-  onExit,
-  onTempSave,
   onInsertImage,
 }: Props) {
   const descRef = useRef<HTMLTextAreaElement | null>(null);
@@ -217,10 +209,6 @@ export default function EditorPane({
             />
           </div>
         </div>
-      </div>
-
-      <div className="shrink-0 border-t border-border bg-card/85 backdrop-blur-sm">
-        <StickyActionBar onExit={onExit} onTempSave={onTempSave} onPublish={onPublish} />
       </div>
     </section>
   );

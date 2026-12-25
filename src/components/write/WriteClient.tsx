@@ -7,6 +7,8 @@ import { PostMeta } from './types';
 import EditorPane from './EditorPane';
 import PreviewPane from './PreviewPane';
 import PublishConfirmDialog from './PublishConfirmDialog';
+import Dock, { DockSeparator } from '@/components/admin/Dock';
+import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 
@@ -365,7 +367,8 @@ export default function WriteClient({ postId }: WriteClientProps) {
 
   return (
     <main className="fixed inset-0 z-50 overflow-hidden bg-background">
-      <div className="h-full w-full grid grid-cols-2 min-h-0">
+      {/* The left pane's scroller gets room so the dock does not cover its last lines. */}
+      <div className="h-full w-full grid grid-cols-2 min-h-0 [&>section:first-child>div]:scroll-pb-24 [&>section:first-child>div]:pb-24">
         <EditorPane
           meta={meta}
           setMeta={setMeta}
@@ -388,14 +391,24 @@ export default function WriteClient({ postId }: WriteClientProps) {
           }}
           onFiles={onThumbnailFiles}
           clearThumbnail={clearThumbnail}
-          onPublish={onPublish}
-          onExit={onExit}
-          onTempSave={onTempSave}
           onInsertImage={onInsertImage}
         />
 
         <PreviewPane meta={meta} content={content} thumbnailPreview={thumb.thumbnailPreview} />
       </div>
+
+      <Dock>
+        <Button variant="ghost" className="h-10 rounded-full px-2.5 md:px-3.5" onClick={onExit}>
+          나가기
+        </Button>
+        <DockSeparator />
+        <Button variant="ghost" className="h-10 rounded-full px-2.5 md:px-3.5" onClick={onTempSave}>
+          임시저장
+        </Button>
+        <Button className="h-10 rounded-full px-3 font-semibold shadow-none md:px-[18px]" onClick={onPublish}>
+          게시하기
+        </Button>
+      </Dock>
 
       <PublishConfirmDialog
         open={publishOpen}
