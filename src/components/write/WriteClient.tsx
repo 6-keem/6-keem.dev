@@ -7,6 +7,7 @@ import { PostMeta } from './types';
 import EditorPane from './EditorPane';
 import PreviewPane from './PreviewPane';
 import PublishConfirmDialog from './PublishConfirmDialog';
+import ConfirmDialog from '@/components/admin/ConfirmDialog';
 import Dock, { DockSeparator } from '@/components/admin/Dock';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -330,9 +331,14 @@ export default function WriteClient({ postId }: WriteClientProps) {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, []);
 
+  const [exitOpen, setExitOpen] = useState(false);
+  const [draftOpen, setDraftOpen] = useState(false);
+
+  const exit = () => router.push('/');
+
   const onExit = () => {
-    if (hasUnsavedChanges() && !window.confirm('저장하지 않은 변경사항이 있어요. 나갈까요?\n(작성 중인 내용은 이 브라우저에 임시 보관돼요)')) return;
-    router.push('/');
+    if (hasUnsavedChanges()) setExitOpen(true);
+    else exit();
   };
 
   const [publishOpen, setPublishOpen] = useState(false);
@@ -353,16 +359,15 @@ export default function WriteClient({ postId }: WriteClientProps) {
     }
   };
 
-  const onTempSave = async () => {
-    // Saving as a draft takes a live post offline, so make that an explicit choice.
-    if ((postId || createdIdRef.current !== null) && publishedRef.current) {
-      const ok = window.confirm(
-        '이미 게시된 글이에요. 임시저장하면 비공개로 전환되어 방문자에게 보이지 않아요.\n계속할까요? (공개 상태로 수정을 반영하려면 취소하고 게시 버튼을 눌러 주세요)'
-      );
-      if (!ok) return;
-    }
+  const saveDraft = async () => {
     const ok = await save(false);
     if (ok) router.push('/');
+  };
+
+  const onTempSave = () => {
+    // Saving as a draft takes a live post offline, so make that an explicit choice.
+    if ((postId || createdIdRef.current !== null) && publishedRef.current) setDraftOpen(true);
+    else saveDraft();
   };
 
   return (
@@ -415,6 +420,24 @@ export default function WriteClient({ postId }: WriteClientProps) {
         onConfirm={confirmPublish}
         isUpdate={!!postId}
         loading={publishing}
+      />
+      <ConfirmDialog
+        open={exitOpen}
+        onOpenChange={setExitOpen}
+        title="저장하지 않고 나갈까요?"
+        description="저장하지 않은 변경사항이 있어요. 작성 중인 내용은 이 브라우저에 임시 보관돼요."
+        cancelLabel="계속 작성"
+        confirmLabel="나가기"
+        onConfirm={exit}
+      />
+      <ConfirmDialog
+        open={draftOpen}
+        onOpenChange={setDraftOpen}
+        title="글을 비공개로 전환할까요?"
+        description="이미 게시된 글이에요. 임시저장하면 방문자에게 보이지 않아요. 공개 상태로 수정을 반영하려면 취소하고 게시하기를 눌러 주세요."
+        cancelLabel="취소"
+        confirmLabel="비공개로 저장"
+        onConfirm={saveDraft}
       />
     </main>
   );
