@@ -3,6 +3,7 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { GripVertical, Minimize2, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 // The dock's center as a fraction of the window: it survives the different dock
 // widths of the screens. null: never moved, centered by CSS.
@@ -48,6 +49,8 @@ export default function Dock({ children, badge = 0, ref }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => rootRef.current!, []);
   const [{ pos, min }, setSaved] = useState<Saved>({ pos: null, min: false });
+  // Hidden until the saved place is known, so a moved dock never shows at the center first.
+  const [ready, setReady] = useState(false);
   const drag = useRef<{ pointer: { x: number; y: number }; center: { x: number; y: number }; moved: boolean } | null>(null);
   const moved = useRef(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -61,6 +64,7 @@ export default function Dock({ children, badge = 0, ref }: Props) {
     } catch (e) {
       console.error(e);
     }
+    setReady(true);
   }, []);
 
   const update = (next: Saved) => {
@@ -135,7 +139,10 @@ export default function Dock({ children, badge = 0, ref }: Props) {
   };
 
   return (
-    <div ref={rootRef} className="fixed inset-x-0 bottom-6 z-40 mx-auto w-max print:hidden">
+    <div
+      ref={rootRef}
+      className={cn('not-prose fixed inset-x-0 bottom-6 z-40 mx-auto w-max text-foreground print:hidden', !ready && 'invisible')}
+    >
       {min ? (
         <>
           <Button
